@@ -22,6 +22,7 @@ from .services import (
     cambiar_estado_envio,
     cancelar_orden,
     crear_orden_desde_carrito,
+    id_orden_de_referencia,
     iniciar_pago,
 )
 
@@ -140,9 +141,9 @@ class ConfirmarPagoView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        referencia = (transaccion or {}).get('reference')
+        id_orden = id_orden_de_referencia((transaccion or {}).get('reference'))
         # Solo se aceptan transacciones de órdenes del propio usuario.
-        orden = Orden.objects.filter(referencia_pago=referencia, usuario=request.user).first() if referencia else None
+        orden = Orden.objects.filter(pk=id_orden, usuario=request.user).first() if id_orden else None
         if orden is None:
             return Response({'detail': 'No encontramos un pago tuyo con ese identificador.'},
                             status=status.HTTP_404_NOT_FOUND)
