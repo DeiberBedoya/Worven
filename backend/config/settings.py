@@ -161,6 +161,10 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (                             # JWT como método de autenticación por defecto en toda la API
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Límite de envíos por IP para formularios públicos (contacto, newsletter)
+    'DEFAULT_THROTTLE_RATES': {
+        'formularios_publicos': '10/hour',
+    },
 }
 
 # Duración de los tokens: access corto (seguridad), refresh largo (no reloguear seguido)
