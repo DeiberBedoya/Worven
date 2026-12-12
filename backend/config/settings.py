@@ -28,7 +28,8 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='').split(',')
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'jazzmin',                          # debe ir antes del admin
+    'core.admin_site.WorvenAdminConfig',  # django.contrib.admin restringido a rol=admin
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -166,4 +167,14 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+}
+
+JAZZMIN_SETTINGS = {
+    'site_title': 'Worven Admin',
+    'site_header': 'Worven',
+    'site_brand': 'Worven',
+    'welcome_sign': 'Panel de administración de Worven',
+    'copyright': 'Worven',
+    'search_model': ['usuarios.Usuario', 'productos.Producto'],
+    'order_with_respect_to': ['productos', 'usuarios'],
 }
