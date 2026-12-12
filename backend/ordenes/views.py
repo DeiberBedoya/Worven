@@ -1,19 +1,37 @@
+import logging
+
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import EsAdmin
+from . import wompi
 from .models import Orden
 from .serializers import (
     CambiarEstadoSerializer,
+    ConfirmarPagoSerializer,
     CrearOrdenSerializer,
     OrdenDetalleSerializer,
     OrdenResumenSerializer,
 )
-from .services import cambiar_estado_envio, cancelar_orden, crear_orden_desde_carrito
+from .services import (
+    aplicar_resultado_pago,
+    cambiar_estado_envio,
+    cancelar_orden,
+    crear_orden_desde_carrito,
+    iniciar_pago,
+)
+
+logger = logging.getLogger(__name__)
+
+def _pagos_no_disponibles():
+    return Response(
+        {'detail': 'Los pagos no están disponibles en este momento. Intenta más tarde.'},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 
 def _es_admin(usuario) -> bool:
@@ -69,3 +87,94 @@ class OrdenEstadoView(APIView):
             orden, entrada.validated_data['estado'], entrada.validated_data.get('codigo_rastreo', ''),
         )
         return Response({'id_orden': orden.pk, 'estado': orden.estado, 'codigo_rastreo': orden.codigo_rastreo})
+
+
+# ---------------------------------------------------------------------------
+# Pagos con Wompi
+# ---------------------------------------------------------------------------
+
+class OrdenPagarView(APIView):
+    """Inicia el pago: devuelve la URL del checkout de Wompi a la que el frontend redirige."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=None,
+        responses=inline_serializer('IniciarPagoRespuesta', {
+            'id_orden': serializers.IntegerField(),
+            'referencia_pago': serializers.CharField(),
+            'url_checkout': serializers.URLField(),
+        }),
+    )
+    def post(self, request, pk):
+        orden = get_object_or_404(Orden, pk=pk, usuario=request.user)
+        try:
+            return Response(iniciar_pago(orden))
+        except wompi.WompiNoConfigurado as exc:
+            logger.error('Wompi sin configurar: %s', exc)
+            return _pagos_no_disponibles()
+
+
+class ConfirmarPagoView(APIView):
+    """La página de resultado envía el `id` que Wompi agrega al redirect.
+
+    El backend consulta la transacción directamente a Wompi (no confía en lo que
+    diga el navegador) y la aplica a la orden. Sirve también en desarrollo local,
+    donde el webhook de Wompi no puede llegar a localhost.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=ConfirmarPagoSerializer, responses=OrdenDetalleSerializer)
+    def post(self, request):
+        entrada = ConfirmarPagoSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        try:
+            transaccion = wompi.consultar_transaccion(entrada.validated_data['id_transaccion'])
+        except wompi.WompiNoConfigurado as exc:
+            logger.error('Wompi sin configurar: %s', exc)
+            return _pagos_no_disponibles()
+        except wompi.WompiNoDisponible:
+            return Response(
+                {'detail': 'No pudimos confirmar el pago con Wompi. Intenta de nuevo en unos segundos.'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        referencia = (transaccion or {}).get('reference')
+        # Solo se aceptan transacciones de órdenes del propio usuario.
+        orden = Orden.objects.filter(referencia_pago=referencia, usuario=request.user).first() if referencia else None
+        if orden is None:
+            return Response({'detail': 'No encontramos un pago tuyo con ese identificador.'},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        orden = aplicar_resultado_pago(transaccion)
+        orden = Orden.objects.prefetch_related('items').get(pk=orden.pk)
+        return Response(OrdenDetalleSerializer(orden).data)
+
+
+class WebhookWompiView(APIView):
+    """Wompi avisa aquí el resultado de cada transacción.
+
+    Se valida por firma (checksum), no por JWT. Wompi solo considera entregado el
+    evento si respondemos 200; con cualquier otro código lo reintenta.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(request=None, responses={200: None})
+    def post(self, request):
+        evento = request.data if isinstance(request.data, dict) else {}
+        try:
+            valido = wompi.evento_es_valido(evento)
+        except wompi.WompiNoConfigurado as exc:
+            logger.error('Webhook de Wompi recibido sin configurar: %s', exc)
+            return Response(status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        if not valido:
+            logger.warning('Webhook de Wompi con firma inválida.')
+            return Response({'detail': 'Firma inválida.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if evento.get('event') == 'transaction.updated':
+            transaccion = (evento.get('data') or {}).get('transaction') or {}
+            aplicar_resultado_pago(transaccion)
+        return Response(status=status.HTTP_200_OK)
