@@ -214,3 +214,65 @@ class TestVariantes:
         assert response.status_code == 200
         variante.refresh_from_db()
         assert variante.stock == 3
+
+@pytest.mark.django_db
+class TestOrdenamientoCatalogo:
+    def _crear(self):
+        # Se crean en este orden: Barata (mas antigua), Media, Cara (mas reciente).
+        barata = Producto.objects.create(nombre='Barata', precio=10000, categoria='camisetas')
+        media = Producto.objects.create(nombre='Media', precio=50000, categoria='camisetas')
+        cara = Producto.objects.create(nombre='Cara', precio=90000, categoria='camisetas')
+        return barata, media, cara
+
+    def _nombres(self, api_client, query=''):
+        response = api_client.get(f'/api/productos/{query}')
+        assert response.status_code == 200
+        return [p['nombre'] for p in response.data['results']]
+
+    def test_precio_de_menor_a_mayor(self, api_client):
+        self._crear()
+        assert self._nombres(api_client, '?ordering=precio') == ['Barata', 'Media', 'Cara']
+
+    def test_precio_de_mayor_a_menor(self, api_client):
+        self._crear()
+        assert self._nombres(api_client, '?ordering=-precio') == ['Cara', 'Media', 'Barata']
+
+    def test_fecha_lanzamiento_mas_reciente_primero(self, api_client):
+        self._crear()
+        assert self._nombres(api_client, '?ordering=-fecha_creacion') == ['Cara', 'Media', 'Barata']
+
+    def test_sin_parametro_ordena_por_lanzamiento_reciente(self, api_client):
+        self._crear()
+        assert self._nombres(api_client) == ['Cara', 'Media', 'Barata']
+
+    def test_fecha_mas_antigua_primero(self, api_client):
+        self._crear()
+        assert self._nombres(api_client, '?ordering=fecha_creacion') == ['Barata', 'Media', 'Cara']
+
+    def test_ordenamiento_se_combina_con_filtro_de_categoria(self, api_client):
+        self._crear()
+        Producto.objects.create(nombre='Pantalon', precio=5000, categoria='pantalones')
+        assert self._nombres(api_client, '?categoria=camisetas&ordering=-precio') == ['Cara', 'Media', 'Barata']
+
+    def test_campo_no_permitido_se_ignora_y_usa_el_orden_por_defecto(self, api_client):
+        self._crear()
+        response = api_client.get('/api/productos/?ordering=nombre')
+        assert response.status_code == 200
+        assert [p['nombre'] for p in response.data['results']] == ['Cara', 'Media', 'Barata']
+
+    def test_el_orden_se_mantiene_entre_paginas(self, api_client):
+        crear_productos(15)  # precios 10000..10014
+        pagina1 = api_client.get('/api/productos/?ordering=precio').data['results']
+        pagina2 = api_client.get('/api/productos/?ordering=precio&page=2').data['results']
+        precios = [float(p['precio']) for p in pagina1 + pagina2]
+        assert precios == sorted(precios)
+        assert len(precios) == 15
+
+    def test_precios_iguales_no_repiten_ni_pierden_productos_al_paginar(self, api_client):
+        for i in range(15):
+            Producto.objects.create(nombre=f'Igual {i}', precio=20000, categoria='camisetas')
+        ids = []
+        for pagina in (1, 2):
+            ids += [p['id_producto'] if 'id_producto' in p else p['id']
+                    for p in api_client.get(f'/api/productos/?ordering=precio&page={pagina}').data['results']]
+        assert len(ids) == 15 and len(set(ids)) == 15

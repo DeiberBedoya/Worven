@@ -1,5 +1,5 @@
 from drf_spectacular.utils import extend_schema
-from rest_framework import  generics, status
+from rest_framework import  filters, generics, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -17,8 +17,18 @@ class ProductoPagination(PageNumberPagination):
     page_size = 12
     page_size_query_param = 'page_size'
 
+class OrdenamientoCatalogo(filters.OrderingFilter):
+    """OrderingFilter de DRF con desempate por id para que la paginacion sea estable."""
+
+    def filter_queryset(self, request, queryset, view):
+        queryset = super().filter_queryset(request, queryset, view)
+        return queryset.order_by(*queryset.query.order_by, 'id')
+
 class ProductoListCreateView(generics.ListCreateAPIView):
     pagination_class = ProductoPagination
+    filter_backends = [OrdenamientoCatalogo]
+    ordering_fields = ['precio', 'fecha_creacion']
+    ordering = ['-fecha_creacion']  # por defecto: lanzamientos mas recientes primero
 
     def get_permissions(self):
         if self.request.method == 'POST':
