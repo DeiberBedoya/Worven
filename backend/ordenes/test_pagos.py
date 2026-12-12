@@ -286,10 +286,40 @@ def test_webhook_con_monto_distinto_no_aprueba(api, orden, var_m):
     assert var_m.stock == 5
 
 
-def test_webhook_de_un_intento_viejo_se_ignora(api, orden):
+def test_aprobacion_de_un_intento_anterior_se_registra(api, orden, var_m):
+    # Pagó con PSE (queda en proceso), reintentó, y luego el primer intento se aprobó:
+    # el cobro ocurrió, así que la orden debe quedar pagada.
     ref_viejo = pagar(api, orden)['referencia_pago']
-    pagar(api, orden)  # nuevo intento: la referencia vieja ya no vale
+    pagar(api, orden)
     assert APIClient().post(URL_WEBHOOK, evento(transaccion(ref_viejo)), format='json').status_code == 200
+    orden.refresh_from_db()
+    var_m.refresh_from_db()
+    assert orden.estado_pago == Orden.EstadoPago.APROBADO
+    assert orden.referencia_pago == ref_viejo
+    assert var_m.stock == 3
+
+
+def test_rechazo_de_un_intento_anterior_no_pisa_el_intento_actual(api, orden):
+    ref_viejo = pagar(api, orden)['referencia_pago']
+    ref_nuevo = pagar(api, orden)['referencia_pago']
+    APIClient().post(URL_WEBHOOK, evento(transaccion(ref_viejo, 'DECLINED')), format='json')
+    orden.refresh_from_db()
+    assert orden.estado_pago == Orden.EstadoPago.PENDIENTE
+    assert orden.referencia_pago == ref_nuevo
+
+
+def test_dos_intentos_aprobados_descuentan_stock_una_sola_vez(api, orden, var_m):
+    ref_1 = pagar(api, orden)['referencia_pago']
+    ref_2 = pagar(api, orden)['referencia_pago']
+    APIClient().post(URL_WEBHOOK, evento(transaccion(ref_1, id_tx='tx-1')), format='json')
+    APIClient().post(URL_WEBHOOK, evento(transaccion(ref_2, id_tx='tx-2')), format='json')
+    var_m.refresh_from_db()
+    assert var_m.stock == 3
+
+
+def test_referencia_con_formato_ajeno_se_ignora(api, orden):
+    pagar(api, orden)
+    APIClient().post(URL_WEBHOOK, evento(transaccion(f'OTRA-{orden.pk}-ABCDEF12')), format='json')
     orden.refresh_from_db()
     assert orden.estado_pago == Orden.EstadoPago.PENDIENTE
 

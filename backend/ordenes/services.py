@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 
 from django.db import transaction
@@ -123,6 +124,21 @@ def cambiar_estado_envio(orden: Orden, nuevo_estado: str, codigo_rastreo: str = 
 # Estados finales de una transacción en Wompi que significan "no se pagó".
 ESTADOS_WOMPI_RECHAZO = {'DECLINED', 'VOIDED', 'ERROR'}
 
+# Formato de las referencias que generamos: WRV-<id de la orden>-<8 hex>.
+PATRON_REFERENCIA = re.compile(r'^WRV-(\d+)-[0-9A-F]{8}$')
+
+
+def id_orden_de_referencia(referencia: str):
+    """Devuelve el id de la orden a la que pertenece una referencia nuestra, o None.
+
+    Se acepta cualquier intento de la orden, no solo el último: si el cliente
+    reintentó el pago mientras uno anterior seguía en proceso (p. ej. PSE) y ese
+    anterior se aprueba, el cobro ya ocurrió y hay que registrarlo. Una referencia
+    no se puede inventar: Wompi exige la firma de integridad, que solo genera el backend.
+    """
+    coincidencia = PATRON_REFERENCIA.match(referencia or '')
+    return int(coincidencia.group(1)) if coincidencia else None
+
 
 def _verificar_stock_de_la_orden(orden: Orden, variantes_por_sku: dict) -> list:
     """Devuelve la lista de problemas de stock/disponibilidad (vacía si todo está bien)."""
@@ -185,14 +201,21 @@ def aplicar_resultado_pago(transaccion: dict):
     """
     referencia = transaccion.get('reference') or ''
     estado_wompi = transaccion.get('status')
+    id_orden = id_orden_de_referencia(referencia)
 
     with transaction.atomic():
-        orden = Orden.objects.select_for_update().filter(referencia_pago=referencia).first() if referencia else None
+        orden = Orden.objects.select_for_update().filter(pk=id_orden).first() if id_orden else None
         if orden is None:
             logger.warning('Wompi: transacción %s con referencia desconocida %r', transaccion.get('id'), referencia)
             return None
 
         if orden.estado_pago == Orden.EstadoPago.APROBADO:
+            id_tx = str(transaccion.get('id', ''))
+            if estado_wompi == 'APPROVED' and id_tx != orden.id_transaccion:
+                logger.error(
+                    'Wompi: segundo pago aprobado (%s) para la orden %s ya pagada con %s. Requiere reembolso.',
+                    id_tx, orden.pk, orden.id_transaccion,
+                )
             return orden  # ya procesada
 
         if estado_wompi == 'APPROVED':
@@ -205,10 +228,11 @@ def aplicar_resultado_pago(transaccion: dict):
                 return orden
 
             orden.estado_pago = Orden.EstadoPago.APROBADO
+            orden.referencia_pago = referencia
             orden.id_transaccion = str(transaccion.get('id', ''))
             orden.metodo_pago = transaccion.get('payment_method_type') or ''
             orden.fecha_pago = timezone.now()
-            orden.save(update_fields=['estado_pago', 'id_transaccion', 'metodo_pago', 'fecha_pago'])
+            orden.save(update_fields=['estado_pago', 'referencia_pago', 'id_transaccion', 'metodo_pago', 'fecha_pago'])
 
             if orden.estado == Orden.Estado.CANCELADO:
                 # Pagó una orden que canceló mientras estaba en Wompi: no se toca el
@@ -219,6 +243,9 @@ def aplicar_resultado_pago(transaccion: dict):
             _descontar_stock_y_limpiar_carrito(orden)
 
         elif estado_wompi in ESTADOS_WOMPI_RECHAZO:
+            if referencia != orden.referencia_pago:
+                # Rechazo de un intento viejo: el cliente ya inició otro, no se pisa.
+                return orden
             orden.estado_pago = Orden.EstadoPago.RECHAZADO
             orden.id_transaccion = str(transaccion.get('id', ''))
             orden.metodo_pago = transaccion.get('payment_method_type') or ''
