@@ -178,3 +178,12 @@ JAZZMIN_SETTINGS = {
     'search_model': ['usuarios.Usuario', 'productos.Producto'],
     'order_with_respect_to': ['productos', 'usuarios'],
 }
+
+# Wompi (pasarela de pagos). Valores en .env, nunca en el repositorio.
+WOMPI_PUBLIC_KEY = config('WOMPI_PUBLIC_KEY', default='')
+WOMPI_PRIVATE_KEY = config('WOMPI_PRIVATE_KEY', default='')
+WOMPI_EVENTS_SECRET = config('WOMPI_EVENTS_SECRET', default='')
+WOMPI_INTEGRITY_SECRET = config('WOMPI_INTEGRITY_SECRET', default='')
+WOMPI_API_URL = config('WOMPI_API_URL', default='https://sandbox.wompi.co/v1')
+WOMPI_CHECKOUT_URL = 'https://checkout.wompi.co/p/'
+WOMPI_REDIRECT_URL = config('WOMPI_REDIRECT_URL', default='http://127.0.0.1:5500/frontend/pago-resultado.html')

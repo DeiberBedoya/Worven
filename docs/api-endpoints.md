@@ -41,12 +41,15 @@
 | Método | Ruta | Descripción | Quién puede usarlo | Request body | Respuesta |
 |---|---|---|---|---|---|
 | POST | `/api/ordenes/` | Crear orden (aún sin pagar) | Usuario autenticado | `{direccion_envio, ciudad_envio, telefono_envio}` | `{id_orden, estado: "Pendiente", estado_pago: "Pendiente", total, items: [...]}` |
-| POST | `/api/ordenes/{id}/pagar/` | Iniciar el pago con Wompi (sandbox) | Usuario autenticado (dueño) | `{metodo_pago}` | `{referencia_pago, url_checkout}` |
-| POST | `/api/webhooks/wompi/` | Wompi confirma el resultado del pago | Nadie directamente — validado por firma, no por JWT | Payload que envía Wompi | `200 OK` — actualiza `estado_pago`, descuenta stock si fue aprobado |
+| POST | `/api/ordenes/{id}/pagar/` | Iniciar el pago con Wompi (sandbox). Revisa stock de nuevo y genera una referencia nueva por intento. El método de pago se elige en el checkout de Wompi | Usuario autenticado (dueño) | — | `{id_orden, referencia_pago, url_checkout}` |
+| POST | `/api/pagos/wompi/confirmar/` | Desde la página de resultado: el backend consulta la transacción a Wompi (con la llave privada) y la aplica a la orden. Útil en local, donde el webhook no llega | Usuario autenticado (dueño) | `{id_transaccion}` (el `id` que Wompi agrega al redirect) | `{id_orden, estado, estado_pago, ...}` |
+| POST | `/api/webhooks/wompi/` | Wompi confirma el resultado del pago | Nadie directamente — validado por firma (checksum SHA256), no por JWT | Evento `transaction.updated` de Wompi | `200 OK` — actualiza `estado_pago`; si fue aprobado descuenta stock y quita del carrito lo comprado. Firma inválida → `400` |
 | GET | `/api/ordenes/` | Listar órdenes (cliente ve las suyas, admin todas) | Usuario autenticado | — | `[{id_orden, estado, estado_pago, total, fecha}, ...]` |
 | GET | `/api/ordenes/{id}/` | Ver detalle de una orden específica | Usuario autenticado (dueño) o admin | — | `{id_orden, direccion_envio, ciudad_envio, telefono_envio, estado, estado_pago, codigo_rastreo, total, fecha, items: [...]}` |
 | PATCH | `/api/ordenes/{id}/estado/` | Cambiar el estado del envío — no permite pasar a "Enviado" si `estado_pago` no es "Aprobado", ni retroceder estados | Solo admin | `{estado, codigo_rastreo?}` | `{id_orden, estado, codigo_rastreo}` |
 | PATCH | `/api/ordenes/{id}/cancelar/` | Cancelar orden (solo si no fue despachada) | Usuario autenticado (dueño) | — | `{id_orden, estado: "Cancelado"}` |
+
+**Flujo de pago:** `POST /ordenes/` (no descuenta stock ni vacía el carrito) → `POST /ordenes/{id}/pagar/` → el frontend redirige a `url_checkout` → Wompi devuelve al cliente a `WOMPI_REDIRECT_URL?id=<transacción>` → la página llama `POST /pagos/wompi/confirmar/` y en paralelo Wompi llama el webhook. Ambos caminos son idempotentes: el stock se descuenta una sola vez. Un pago aprobado sobre una orden ya cancelada no toca el stock y queda registrado para reembolso manual.
 
 ## Contacto y Newsletter
 

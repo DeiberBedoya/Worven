@@ -1,9 +1,16 @@
+import logging
+import secrets
+
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from carrito.models import Carrito
+from carrito.models import Carrito, ItemCarrito
 from productos.models import VarianteProducto
+from . import wompi
 from .models import ItemOrden, Orden
+
+logger = logging.getLogger(__name__)
 
 # Orden permitido del envio: solo se avanza, un paso a la vez.
 FLUJO_ENVIO = [Orden.Estado.PENDIENTE, Orden.Estado.ENVIADO, Orden.Estado.ENTREGADO]
@@ -107,3 +114,140 @@ def cambiar_estado_envio(orden: Orden, nuevo_estado: str, codigo_rastreo: str = 
         orden.estado = nuevo_estado
         orden.save(update_fields=['estado', 'codigo_rastreo'])
     return orden
+
+
+# ---------------------------------------------------------------------------
+# Pagos con Wompi
+# ---------------------------------------------------------------------------
+
+# Estados finales de una transacción en Wompi que significan "no se pagó".
+ESTADOS_WOMPI_RECHAZO = {'DECLINED', 'VOIDED', 'ERROR'}
+
+
+def _verificar_stock_de_la_orden(orden: Orden, variantes_por_sku: dict) -> list:
+    """Devuelve la lista de problemas de stock/disponibilidad (vacía si todo está bien)."""
+    problemas = []
+    for item in orden.items.all():
+        variante = variantes_por_sku.get(item.sku)
+        nombre = f'{item.nombre_producto} ({item.talla}/{item.color})'
+        if variante is None or not variante.producto.activo:
+            problemas.append(f'{nombre} ya no está disponible.')
+        elif item.cantidad > variante.stock:
+            problemas.append(
+                f'{nombre}: pediste {item.cantidad} y solo hay {variante.stock}.'
+                if variante.stock else f'{nombre} está agotado.'
+            )
+    return problemas
+
+
+def _variantes_bloqueadas(orden: Orden) -> dict:
+    skus = list(orden.items.values_list('sku', flat=True))
+    return {
+        v.sku: v for v in VarianteProducto.objects.select_for_update()
+        .select_related('producto').filter(sku__in=skus)
+    }
+
+
+def iniciar_pago(orden: Orden) -> dict:
+    """Prepara un intento de pago en Wompi y devuelve {referencia_pago, url_checkout}.
+
+    Cada intento usa una referencia nueva (Wompi exige referencias únicas), así
+    un cliente puede reintentar después de un pago rechazado.
+    """
+    with transaction.atomic():
+        orden = Orden.objects.select_for_update().get(pk=orden.pk)
+        if orden.estado != Orden.Estado.PENDIENTE:
+            raise ValidationError({'detail': f'No se puede pagar una orden en estado {orden.estado}.'})
+        if orden.estado_pago == Orden.EstadoPago.APROBADO:
+            raise ValidationError({'detail': 'Esta orden ya fue pagada.'})
+
+        # El stock pudo cambiar desde que se creó la orden: se revisa antes de cobrar.
+        problemas = _verificar_stock_de_la_orden(orden, _variantes_bloqueadas(orden))
+        if problemas:
+            raise ValidationError({'detail': 'Algunos productos ya no están disponibles.', 'items': problemas})
+
+        referencia = f'WRV-{orden.pk}-{secrets.token_hex(4).upper()}'
+        monto = wompi.monto_en_centavos(orden.total)
+        url = wompi.url_checkout(referencia, monto, correo_cliente=orden.usuario.correo)
+
+        orden.referencia_pago = referencia
+        orden.estado_pago = Orden.EstadoPago.PENDIENTE
+        orden.save(update_fields=['referencia_pago', 'estado_pago'])
+    return {'id_orden': orden.pk, 'referencia_pago': referencia, 'url_checkout': url}
+
+
+def aplicar_resultado_pago(transaccion: dict):
+    """Aplica a la orden el resultado de una transacción de Wompi.
+
+    Lo usan el webhook y la confirmación desde la página de resultado, así que es
+    idempotente: procesar dos veces la misma transacción no descuenta stock dos veces.
+    Devuelve la orden actualizada, o None si la transacción no corresponde a ninguna.
+    """
+    referencia = transaccion.get('reference') or ''
+    estado_wompi = transaccion.get('status')
+
+    with transaction.atomic():
+        orden = Orden.objects.select_for_update().filter(referencia_pago=referencia).first() if referencia else None
+        if orden is None:
+            logger.warning('Wompi: transacción %s con referencia desconocida %r', transaccion.get('id'), referencia)
+            return None
+
+        if orden.estado_pago == Orden.EstadoPago.APROBADO:
+            return orden  # ya procesada
+
+        if estado_wompi == 'APPROVED':
+            esperado = wompi.monto_en_centavos(orden.total)
+            if transaccion.get('amount_in_cents') != esperado or transaccion.get('currency') != wompi.MONEDA:
+                logger.error(
+                    'Wompi: monto/moneda no coinciden en orden %s (%s %s, esperado %s COP)',
+                    orden.pk, transaccion.get('amount_in_cents'), transaccion.get('currency'), esperado,
+                )
+                return orden
+
+            orden.estado_pago = Orden.EstadoPago.APROBADO
+            orden.id_transaccion = str(transaccion.get('id', ''))
+            orden.metodo_pago = transaccion.get('payment_method_type') or ''
+            orden.fecha_pago = timezone.now()
+            orden.save(update_fields=['estado_pago', 'id_transaccion', 'metodo_pago', 'fecha_pago'])
+
+            if orden.estado == Orden.Estado.CANCELADO:
+                # Pagó una orden que canceló mientras estaba en Wompi: no se toca el
+                # stock y el admin debe gestionar el reembolso.
+                logger.error('Wompi: pago aprobado para la orden cancelada %s. Requiere reembolso.', orden.pk)
+                return orden
+
+            _descontar_stock_y_limpiar_carrito(orden)
+
+        elif estado_wompi in ESTADOS_WOMPI_RECHAZO:
+            orden.estado_pago = Orden.EstadoPago.RECHAZADO
+            orden.id_transaccion = str(transaccion.get('id', ''))
+            orden.metodo_pago = transaccion.get('payment_method_type') or ''
+            orden.fecha_pago = timezone.now()
+            orden.save(update_fields=['estado_pago', 'id_transaccion', 'metodo_pago', 'fecha_pago'])
+        # PENDING u otro estado: no cambia nada, llegará otro evento.
+
+    return orden
+
+
+def _descontar_stock_y_limpiar_carrito(orden: Orden):
+    variantes = _variantes_bloqueadas(orden)
+    for item in orden.items.all():
+        variante = variantes.get(item.sku)
+        if variante is None:
+            logger.error('Wompi: la variante %s de la orden %s ya no existe.', item.sku, orden.pk)
+            continue
+        if item.cantidad > variante.stock:
+            # Se agotó entre el inicio del pago y la confirmación: el cobro ya se
+            # hizo, así que se deja en 0 y se avisa para que el admin lo resuelva.
+            logger.error(
+                'Wompi: sobreventa en orden %s, %s pidió %s y había %s.',
+                orden.pk, item.sku, item.cantidad, variante.stock,
+            )
+        variante.stock = max(variante.stock - item.cantidad, 0)
+        variante.save(update_fields=['stock'])
+
+    # Solo se quitan del carrito los productos que se compraron: si el cliente
+    # agregó otras cosas mientras pagaba, se conservan.
+    ItemCarrito.objects.filter(
+        carrito__usuario=orden.usuario, variante__sku__in=list(variantes),
+    ).delete()
