@@ -355,7 +355,18 @@
      */
     function urlSiguiente(porDefecto = 'index.html') {
         const next = new URLSearchParams(global.location.search).get('next');
-        if (next && next.startsWith('/') && !next.startsWith('//')) return next;
+        if (next) {
+            // Se valida el origen ya resuelto, no el texto: "/\evil.com" o
+            // "//evil.com" parecen rutas locales pero el navegador los lleva a otro sitio.
+            try {
+                const destino = new URL(next, global.location.origin);
+                if (destino.origin === global.location.origin) {
+                    return destino.pathname + destino.search + destino.hash;
+                }
+            } catch (e) {
+                // next inválido: se ignora
+            }
+        }
         return porDefecto;
     }
 
