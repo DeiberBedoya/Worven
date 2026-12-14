@@ -36,3 +36,12 @@ Son fotos de muestra: las de productos, fundadores e historia deben cambiarse po
 | `prod-nina-32071161.webp` | Pexels | https://www.pexels.com/photo/32071161/ |
 | `prod-nino-17209906.webp` | Pexels | https://www.pexels.com/photo/17209906/ |
 | `prod-nino-8034653.webp` | Pexels | https://www.pexels.com/photo/8034653/ |
+
+## Videos
+
+De Pexels, comprimidos a 720p y sin audio. El de portada se recortó a 12 segundos.
+
+| Archivo (`frontend/video/`) | Origen | Enlace |
+|---|---|---|
+| `bg-main-section.mp4` | Pexels | https://www.pexels.com/video/10330483/ |
+| `bg-main-section-about-us.mp4` | Pexels | https://www.pexels.com/video/5561494/ |
