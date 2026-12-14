@@ -1,1 +1,3 @@
--r backend/requirements.txt
+# Este archivo solo sirve para que Railway (Railpack) detecte que el proyecto es Python.
+# Las dependencias reales están en backend/requirements.txt y se instalan en el
+# buildCommand de railway.json (aquí Railpack solo copia este archivo, no backend/).
