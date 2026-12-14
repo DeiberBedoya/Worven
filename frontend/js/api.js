@@ -361,7 +361,9 @@
             try {
                 const destino = new URL(next, global.location.origin);
                 if (destino.origin === global.location.origin) {
-                    return destino.pathname + destino.search + destino.hash;
+                    // URL absoluta, no solo el pathname: con "/.//evil.com" el origen
+                    // coincide pero el pathname queda "//evil.com" y saldría del sitio.
+                    return destino.href;
                 }
             } catch (e) {
                 // next inválido: se ignora
