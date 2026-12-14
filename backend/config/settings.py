@@ -165,6 +165,10 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'formularios_publicos': '10/hour',
     },
+    # Cuántos proxies hay delante de Django. Sin este valor DRF identifica al cliente por la
+    # cabecera X-Forwarded-For, que cualquiera puede inventar para saltarse el límite.
+    # Local: 0 (usa la IP real de la conexión). Railway: 1 (toma la IP que agrega su proxy).
+    'NUM_PROXIES': config('NUM_PROXIES', default=0, cast=int),
 }
 
 # Duración de los tokens: access corto (seguridad), refresh largo (no reloguear seguido)
