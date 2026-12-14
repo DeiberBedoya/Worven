@@ -50,11 +50,15 @@ Ver el roadmap completo y el detalle de cada fase en [`docs/roadmap.md`](./docs/
 # 1. Clonar el repositorio
 git clone https://github.com/DeiberBedoya/Worven.git
 
-# 2. Entrar a la carpeta del frontend
-cd Worven/frontend
+# 2. Abrir la carpeta Worven (la raíz del repositorio) en VS Code
 
-# 3. Abrir index.html en el navegador
+# 3. Click derecho en frontend/index.html → "Open with Live Server"
+#    Queda en http://127.0.0.1:5500/frontend/index.html
 ```
+
+> El frontend debe servirse con Live Server en el puerto **5500**: la API solo acepta
+> peticiones (CORS) desde `http://127.0.0.1:5500` y `http://localhost:5500`. Abrir el
+> archivo con doble clic (`file://`) no funciona para login, carrito ni pagos.
 
 ### Backend
 Instrucciones detalladas de instalación en [`backend/README.md`](./backend/README.md).
