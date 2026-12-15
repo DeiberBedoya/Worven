@@ -74,6 +74,31 @@ class TestContacto:
         r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json')
         assert r.status_code == 429
 
+    def test_limite_no_se_salta_cambiando_x_forwarded_for(self, api):
+        # Sin proxy delante (NUM_PROXIES=0) la cabecera la puede inventar el cliente:
+        # no debe contar como otra IP.
+        for i in range(10):
+            r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json', HTTP_X_FORWARDED_FOR=f'10.0.0.{i}')
+            assert r.status_code == 201
+        r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json', HTTP_X_FORWARDED_FOR='10.0.0.99')
+        assert r.status_code == 429
+
+    def test_detras_de_un_proxy_usa_la_ip_que_agrega_el_proxy(self, api, settings):
+        # Con NUM_PROXIES=1 (Railway) cuenta la última IP de X-Forwarded-For, la que agrega
+        # el proxy; lo que el cliente ponga antes no cambia su identidad.
+        settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, 'NUM_PROXIES': 1}
+        for i in range(10):
+            r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                         HTTP_X_FORWARDED_FOR=f'1.2.3.{i}, 200.1.1.1')
+            assert r.status_code == 201
+        r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                     HTTP_X_FORWARDED_FOR='9.9.9.9, 200.1.1.1')
+        assert r.status_code == 429
+        # Otro cliente real (otra IP agregada por el proxy) tiene su propio límite
+        r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                     HTTP_X_FORWARDED_FOR='200.2.2.2')
+        assert r.status_code == 201
+
 
 # ---------- Newsletter ----------
 
