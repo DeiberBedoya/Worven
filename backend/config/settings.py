@@ -102,6 +102,8 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # El modelo Usuario usa nombres en español; los de Django (username, email) no existen.
+        'OPTIONS': {'user_attributes': ('nombre', 'apellido', 'correo')},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
