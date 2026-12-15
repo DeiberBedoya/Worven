@@ -50,6 +50,9 @@ class ItemOrden(models.Model):
     color = models.CharField(max_length=50)
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # Unidades que de verdad se restaron del stock al aprobarse el pago. Puede ser menor
+    # que `cantidad` si hubo sobreventa; al cancelar se repone solo esto.
+    unidades_descontadas = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
         ordering = ['id']

@@ -176,6 +176,21 @@ class WebhookWompiView(APIView):
             return Response({'detail': 'Firma inválida.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if evento.get('event') == 'transaction.updated':
-            transaccion = (evento.get('data') or {}).get('transaction') or {}
-            aplicar_resultado_pago(transaccion)
+            id_tx = str(((evento.get('data') or {}).get('transaction') or {}).get('id') or '')
+            # La firma de Wompi no cubre la referencia ni la moneda: alguien con un evento real
+            # podría cambiarlas y aplicarlo a otra orden. Por eso solo se toma el id del evento
+            # y la transacción se consulta directamente a Wompi con la llave privada.
+            try:
+                transaccion = wompi.consultar_transaccion(id_tx) if id_tx else None
+            except wompi.WompiNoConfigurado as exc:
+                logger.error('Webhook de Wompi recibido sin llave privada: %s', exc)
+                return Response(status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            except wompi.WompiNoDisponible:
+                # Con un código distinto de 200 Wompi reintenta el aviso más tarde.
+                logger.warning('Webhook de Wompi: no se pudo consultar la transacción %s.', id_tx)
+                return Response(status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            if transaccion is None:
+                logger.warning('Webhook de Wompi: la transacción %r no existe en Wompi.', id_tx)
+            else:
+                aplicar_resultado_pago(transaccion)
         return Response(status=status.HTTP_200_OK)
