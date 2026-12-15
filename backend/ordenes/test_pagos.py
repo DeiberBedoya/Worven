@@ -10,7 +10,8 @@ from rest_framework.test import APIClient
 
 from carrito.models import Carrito, ItemCarrito
 from ordenes import wompi
-from ordenes.models import Orden
+from ordenes.models import ItemOrden, Orden
+from ordenes.services import aplicar_resultado_pago
 from productos.models import Producto, VarianteProducto
 from usuarios.models import Usuario
 
@@ -33,6 +34,23 @@ LLAVES = dict(
 def llaves_wompi(settings):
     for k, v in LLAVES.items():
         setattr(settings, k, v)
+
+
+# Transacciones que "existen en Wompi": el webhook ya no confía en los datos del evento y
+# consulta la transacción por id. evento() registra aquí la transacción que firma.
+WOMPI_FALSO = {}
+
+
+@pytest.fixture(autouse=True)
+def wompi_falso():
+    WOMPI_FALSO.clear()
+
+    def get(url, headers=None, timeout=None):
+        tx = WOMPI_FALSO.get(url.rsplit('/', 1)[-1])
+        return RespuestaFalsa(200, tx) if tx else RespuestaFalsa(404)
+
+    with patch('ordenes.wompi.requests.get', side_effect=get):
+        yield WOMPI_FALSO
 
 
 @pytest.fixture
@@ -87,7 +105,9 @@ def transaccion(referencia, estado='APPROVED', monto=11980000, moneda='COP', id_
     }
 
 
-def evento(tx, secreto=LLAVES['WOMPI_EVENTS_SECRET'], timestamp=1530291411):
+def evento(tx, secreto=LLAVES['WOMPI_EVENTS_SECRET'], timestamp=1530291411, registrar=True):
+    if registrar:
+        WOMPI_FALSO[tx['id']] = dict(tx)
     props = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
     cadena = f"{tx['id']}{tx['status']}{tx['amount_in_cents']}{timestamp}{secreto}"
     return {
@@ -349,12 +369,95 @@ def test_agotado_entre_el_pago_y_la_confirmacion_no_deja_stock_negativo(api, ord
     assert var_m.stock == 0
 
 
+def test_cancelar_tras_una_sobreventa_repone_solo_lo_descontado(api, orden, var_m):
+    # Stock 1 y orden de 2: al aprobarse se descuenta 1 (queda en 0). Cancelar debe
+    # devolver ese 1, no los 2 pedidos.
+    ref = pagar(api, orden)['referencia_pago']
+    var_m.stock = 1
+    var_m.save()
+    APIClient().post(URL_WEBHOOK, evento(transaccion(ref)), format='json')
+    var_m.refresh_from_db()
+    assert var_m.stock == 0
+    assert ItemOrden.objects.get(orden=orden).unidades_descontadas == 1
+
+    assert api.patch(f'{URL_ORDENES}{orden.pk}/cancelar/').status_code == 200
+    var_m.refresh_from_db()
+    assert var_m.stock == 1
+
+
 def test_cancelar_despues_del_pago_repone_el_stock(api, orden, var_m):
     ref = pagar(api, orden)['referencia_pago']
     APIClient().post(URL_WEBHOOK, evento(transaccion(ref)), format='json')
     api.patch(f'{URL_ORDENES}{orden.pk}/cancelar/')
     var_m.refresh_from_db()
     assert var_m.stock == 5
+
+
+# ---------- Avisos reusados en otra orden ----------
+
+@pytest.fixture
+def orden_de_otro(otro, var_m):
+    """Orden pendiente de otro cliente con el mismo total que `orden` (2 x var_m)."""
+    api_otro = APIClient()
+    carrito, _ = Carrito.objects.get_or_create(usuario=otro)
+    ItemCarrito.objects.create(carrito=carrito, variante=var_m, cantidad=2)
+    api_otro.force_authenticate(user=otro)
+    orden = Orden.objects.get(pk=api_otro.post(URL_ORDENES, DATOS_ENVIO, format='json').data['id_orden'])
+    return api_otro, orden
+
+
+def test_aviso_real_con_la_referencia_cambiada_no_aprueba_otra_orden(api, orden, orden_de_otro, var_m):
+    api_otro, orden_b = orden_de_otro
+    ref_a = pagar(api, orden)['referencia_pago']
+    ref_b = pagar(api_otro, orden_b)['referencia_pago']
+
+    # Se paga la orden A: Wompi registra la transacción real con la referencia de A.
+    tx_real = transaccion(ref_a)
+    APIClient().post(URL_WEBHOOK, evento(tx_real), format='json')
+
+    # Alguien reenvía ese aviso cambiando solo la referencia. El checksum no cubre
+    # `reference`, así que la firma sigue siendo válida.
+    reusado = evento({**tx_real, 'reference': ref_b}, registrar=False)
+    assert APIClient().post(URL_WEBHOOK, reusado, format='json').status_code == 200
+
+    orden.refresh_from_db()
+    orden_b.refresh_from_db()
+    var_m.refresh_from_db()
+    assert orden.estado_pago == Orden.EstadoPago.APROBADO
+    assert orden_b.estado_pago == Orden.EstadoPago.PENDIENTE
+    assert var_m.stock == 3  # solo se descontó la compra real
+
+
+def test_una_transaccion_ya_registrada_no_se_aplica_a_otra_orden(api, orden, orden_de_otro, var_m):
+    # Defensa en el servicio, aunque los datos vengan de Wompi.
+    api_otro, orden_b = orden_de_otro
+    ref_a = pagar(api, orden)['referencia_pago']
+    ref_b = pagar(api_otro, orden_b)['referencia_pago']
+    aplicar_resultado_pago(transaccion(ref_a, id_tx='tx-unica'))
+    aplicar_resultado_pago(transaccion(ref_b, id_tx='tx-unica'))
+
+    orden_b.refresh_from_db()
+    var_m.refresh_from_db()
+    assert orden_b.estado_pago == Orden.EstadoPago.PENDIENTE
+    assert orden_b.id_transaccion == ''
+    assert var_m.stock == 3
+
+
+def test_webhook_de_transaccion_que_no_existe_en_wompi_no_cambia_nada(api, orden, var_m):
+    ref = pagar(api, orden)['referencia_pago']
+    r = APIClient().post(URL_WEBHOOK, evento(transaccion(ref), registrar=False), format='json')
+    assert r.status_code == 200
+    orden.refresh_from_db()
+    assert orden.estado_pago == Orden.EstadoPago.PENDIENTE
+
+
+def test_webhook_pide_reintento_si_wompi_no_responde(api, orden, var_m):
+    ref = pagar(api, orden)['referencia_pago']
+    with patch('ordenes.wompi.requests.get', side_effect=requests.ConnectionError):
+        r = APIClient().post(URL_WEBHOOK, evento(transaccion(ref)), format='json')
+    assert r.status_code == 503
+    orden.refresh_from_db()
+    assert orden.estado_pago == Orden.EstadoPago.PENDIENTE
 
 
 # ---------- POST /api/pagos/wompi/confirmar/ ----------

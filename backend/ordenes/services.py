@@ -77,12 +77,17 @@ def cancelar_orden(orden: Orden) -> Orden:
         if orden.estado != Orden.Estado.PENDIENTE:
             raise ValidationError({'detail': f'No se puede cancelar una orden en estado {orden.estado}.'})
         if orden.estado_pago == Orden.EstadoPago.APROBADO:
-            # El stock ya se habia descontado al aprobarse el pago: se repone.
+            # Se repone solo lo que de verdad se descontó al aprobarse el pago: si hubo
+            # sobreventa se restó menos que lo pedido, y reponer `cantidad` inflaría el stock.
             for item in orden.items.all():
+                if not item.unidades_descontadas:
+                    continue
                 variante = VarianteProducto.objects.select_for_update().filter(sku=item.sku).first()
                 if variante:
-                    variante.stock += item.cantidad
+                    variante.stock += item.unidades_descontadas
                     variante.save(update_fields=['stock'])
+                item.unidades_descontadas = 0
+                item.save(update_fields=['unidades_descontadas'])
         orden.estado = Orden.Estado.CANCELADO
         orden.save(update_fields=['estado'])
     return orden
@@ -209,6 +214,14 @@ def aplicar_resultado_pago(transaccion: dict):
             logger.warning('Wompi: transacción %s con referencia desconocida %r', transaccion.get('id'), referencia)
             return None
 
+        # Una transacción pertenece a una sola orden: si ya quedó registrada en otra,
+        # alguien está reusando un aviso (p. ej. cambiando la referencia de un evento real).
+        id_tx = str(transaccion.get('id') or '')
+        if id_tx and Orden.objects.filter(id_transaccion=id_tx).exclude(pk=orden.pk).exists():
+            logger.error('Wompi: la transacción %s ya está registrada en otra orden; se ignora para la orden %s.',
+                         id_tx, orden.pk)
+            return orden
+
         if orden.estado_pago == Orden.EstadoPago.APROBADO:
             id_tx = str(transaccion.get('id', ''))
             if estado_wompi == 'APPROVED' and id_tx != orden.id_transaccion:
@@ -270,8 +283,11 @@ def _descontar_stock_y_limpiar_carrito(orden: Orden):
                 'Wompi: sobreventa en orden %s, %s pidió %s y había %s.',
                 orden.pk, item.sku, item.cantidad, variante.stock,
             )
-        variante.stock = max(variante.stock - item.cantidad, 0)
+        descontadas = min(item.cantidad, variante.stock)
+        variante.stock -= descontadas
         variante.save(update_fields=['stock'])
+        item.unidades_descontadas = descontadas
+        item.save(update_fields=['unidades_descontadas'])
 
     # Solo se quitan del carrito los productos que se compraron: si el cliente
     # agregó otras cosas mientras pagaba, se conservan.
