@@ -102,6 +102,8 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # El modelo Usuario usa nombres en español; los de Django (username, email) no existen.
+        'OPTIONS': {'user_attributes': ('nombre', 'apellido', 'correo')},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
@@ -121,7 +123,7 @@ AUTH_USER_MODEL = 'usuarios.Usuario'
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es'  # mensajes de Django, DRF y el admin en español
 
 TIME_ZONE = 'UTC'
 
