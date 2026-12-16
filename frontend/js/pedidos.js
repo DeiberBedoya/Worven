@@ -62,7 +62,11 @@
     }
 
     async function cancelar(orden, boton, recargar) {
-        if (!confirm(`¿Cancelar el pedido #${orden.id_orden}?`)) return;
+        // Al cancelar se devuelve el stock, pero el dinero no: el reembolso se hace a mano en Wompi.
+        const aviso = orden.estado_pago === 'Aprobado'
+            ? '\n\nYa está pagado y el reembolso no es automático: después de cancelar, pídelo desde Contáctanos.'
+            : '';
+        if (!confirm(`¿Cancelar el pedido #${orden.id_orden}?${aviso}`)) return;
         boton.disabled = true;
         try {
             await api.patch(`/ordenes/${orden.id_orden}/cancelar/`);

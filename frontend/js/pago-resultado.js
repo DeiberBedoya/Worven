@@ -14,7 +14,7 @@
     const ESTADOS = {
         Aprobado: {
             icono: 'fa-circle-check', clase: 'exito', titulo: '¡Pago aprobado!',
-            texto: 'Recibimos tu pago. Te avisaremos cuando tu pedido sea enviado.',
+            texto: 'Recibimos tu pago. Puedes ver el estado del envío en "Mis pedidos".',
         },
         Rechazado: {
             icono: 'fa-circle-xmark', clase: 'error', titulo: 'El pago no fue aprobado',
