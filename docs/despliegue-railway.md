@@ -49,8 +49,18 @@ Archivos de despliegue:
 5. **Imágenes de productos** (opcional pero recomendado): el disco del contenedor se borra en cada
    despliegue. Crear un *Volume* montado en `/data` y agregar `MEDIA_ROOT=/data/media` y `SERVE_MEDIA=True`.
 6. **Desplegar**. En los logs deben verse las migraciones, `collectstatic` y `Booting worker`.
-7. **Crear el administrador**: con la [CLI de Railway](https://docs.railway.com/guides/cli)
-   `railway run python backend/manage.py createsuperuser`, y luego en el admin (o el shell) dejarle `rol=admin`.
+7. **Crear el administrador** desde tu computador, contra la base de Railway. La `DATABASE_URL` del
+   servicio apunta a la red interna (`*.railway.internal`), que no resuelve fuera de Railway: copia
+   `DATABASE_PUBLIC_URL` del servicio de PostgreSQL (*Variables*) y, con el backend instalado en local:
+
+   ```powershell
+   cd backend
+   $env:DATABASE_URL = "<DATABASE_PUBLIC_URL>"
+   python manage.py createsuperuser
+   Remove-Item Env:DATABASE_URL
+   ```
+
+   El usuario queda con `rol=admin`. No guardes esa URL en el repositorio: incluye la contraseña de la base.
 8. **Wompi**: en el panel de Wompi (sandbox) → *Desarrolladores → URL de eventos*:
    `https://worven-production.up.railway.app/api/webhooks/wompi/`.
 
