@@ -222,36 +222,68 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 20px;
 }
 
-.footerNewsletter p{
+.footerNewsletter > p{
+    flex: 1 1 220px;
     font-size: 14px;
     line-height: 1.5;
     max-width: 450px;
 }
 
-.footerNewsletter a{
-    display: inline-block;
+.newsletterForm{
+    flex: 1 1 260px; /* si no cabe al lado del texto, baja a su propia línea */
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.newsletterCampos{
+    display: flex;
+    gap: 8px;
+}
+
+.newsletterCampos input{
+    flex: 1;
+    min-width: 0;
+    padding: 10px 16px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    font: inherit;
+    font-size: 14px;
+    background: #fff;
+}
+
+.newsletterCampos input:focus{
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(93, 214, 44, .2);
+}
+
+.newsletterCampos button{
     background: #5DD62C;
     color: #000;
     font-weight: 700;
+    border: none;
     border-radius: 20px;
     padding: 10px 20px;
-    transition: all 0.3s ease;
     cursor: pointer;
-    width: 60%;
+    white-space: nowrap;
+    transition: all 0.3s ease;
 }
 
-.footerNewsletter a:hover{
+.newsletterCampos button:hover{
     background: #46AB1C;
     color: #fff;
-    transform: scale(1.08);
     box-shadow: 0 8px 16px rgba(70, 171, 28, 0.3);
 }
 
-.footerNewsletter a:active{
-    transform: scale(1.05);
+.newsletterCampos button:disabled{
+    opacity: .6;
+    cursor: wait;
 }
 
 .footerLinks{
@@ -331,11 +363,11 @@
         gap: 70px;
     }
 
-    .footerNewsletter a{
-        font-size: 15px;
-        padding: 6px 10px;
+    .newsletterCampos button{
+        font-size: 14px;
+        padding: 8px 14px;
     }
-    .footerNewsletter p{
+    .footerNewsletter > p{
         width: 95%;
     }
     .footerBrand{
@@ -439,9 +471,9 @@
         flex-direction: column;
     }
 
-    .footerNewsletter a{
-        max-width: 280px;
-        width: auto;
+    .newsletterForm{
+        width: 100%;
+        max-width: 460px;
     }
 
     .footerLinks{
@@ -486,7 +518,7 @@
         margin: 0 auto;
     }
 
-    .footerNewsletter a{
+    .newsletterForm{
         margin: 12px auto 0;
     }
 }
@@ -531,9 +563,9 @@
         flex-direction: column;
     }
 
-    .footerNewsletter a{
-        max-width: 280px;
-        width: auto;
+    .newsletterForm{
+        width: 100%;
+        max-width: 460px;
     }
 
     .footerLinks{
@@ -555,3 +587,23 @@
         width: 120px;
     }
 }
+
+/* Mensajes de formularios (confirmación y errores de la API), usados en todo el sitio */
+.formMensaje{
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fdecea;
+    color: #b3261e;
+}
+
+.formMensaje[data-tipo="exito"]{ background: #e8f7e1; color: #2c6e12; }
+.formMensaje[data-tipo="info"]{ background: #eef3fb; color: #1f4b8f; }
+
+.campoError{
+    font-size: 12px;
+    color: #d93025;
+    margin-top: 6px;
+}
+
+[hidden]{ display: none !important; }

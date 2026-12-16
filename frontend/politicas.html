@@ -10,6 +10,8 @@
     <title>Información Legal | Worven</title>
     <script src="js/api.js" defer></script>
     <script src="js/sesion.js" defer></script>
+    <script src="js/formularios.js" defer></script>
+    <script src="js/newsletter.js" defer></script>
 </head>
 <body>
 
@@ -172,7 +174,13 @@
                     Suscríbete a nuestra newsletter y recibe acceso anticipado a lanzamientos,
                     descuentos exclusivos y contenido especial de Worven.
                 </p>
-                <a href="contactanos.html">Quiero suscribirme</a>
+                <form class="newsletterForm" novalidate method="post">
+                    <div class="newsletterCampos">
+                        <input type="email" name="correo" placeholder="Tu correo electrónico" autocomplete="email" aria-label="Correo electrónico para el newsletter" required>
+                        <button type="submit">Quiero suscribirme</button>
+                    </div>
+                    <p class="formMensaje" role="status" hidden></p>
+                </form>
             </div>
         </section>
 

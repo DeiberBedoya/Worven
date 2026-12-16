@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="./css/layout.css">
     <script src="js/api.js" defer></script>
     <script src="js/sesion.js" defer></script>
+    <script src="js/formularios.js" defer></script>
+    <script src="js/newsletter.js" defer></script>
+    <script src="js/contacto.js" defer></script>
 </head>
 <body class="homePage">
     <header class="siteHeader">
@@ -99,15 +102,17 @@
                 <aside class="contactForm" id="form" aria-label="Formulario de contacto" >
                     <div class="formCard">
                         <h2 class="formTitle">ENVÍANOS TU MENSAJE</h2>
-                        <form class="form" action="#" method="post">
+                        <form id="formContacto" class="form" novalidate method="post">
+                            <p class="formMensaje" role="alert" hidden></p>
+
                             <label class="formulario" for="name">Nombre completo</label>
-                            <input id="name" name="name" type="text" placeholder="Nombre completo" required> 
-                            
+                            <input id="name" name="nombre" type="text" placeholder="Nombre completo" autocomplete="name" maxlength="100" required>
+
                             <label class="formulario" for="email">Correo</label>
-                            <input id="email" name="email" type="email" placeholder="Correo electrónico" required>
+                            <input id="email" name="correo" type="email" placeholder="Correo electrónico" autocomplete="email" required>
 
                             <label class="formulario" for="message">Mensaje</label>
-                            <textarea id="message" name="message" rows="5" placeholder="Cuéntanos en qué podemos ayudarte"></textarea>
+                            <textarea id="message" name="mensaje" rows="5" placeholder="Cuéntanos en qué podemos ayudarte" maxlength="2000" required></textarea>
 
                             <p class="note">
                                 En Worven valoramos tu tiempo. Te responderemos lo antes posible.
@@ -170,7 +175,13 @@
                     Suscríbete a nuestra newsletter y recibe acceso anticipado a lanzamientos,
                     descuentos exclusivos y contenido especial de Worven.
                 </p>
-                <a href="contactanos.html">Quiero suscribirme</a>
+                <form class="newsletterForm" novalidate method="post">
+                    <div class="newsletterCampos">
+                        <input type="email" name="correo" placeholder="Tu correo electrónico" autocomplete="email" aria-label="Correo electrónico para el newsletter" required>
+                        <button type="submit">Quiero suscribirme</button>
+                    </div>
+                    <p class="formMensaje" role="status" hidden></p>
+                </form>
             </div>
         </section>
 
