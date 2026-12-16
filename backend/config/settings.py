@@ -207,7 +207,8 @@ REST_FRAMEWORK = {
     },
     # Cuántos proxies hay delante de Django. Sin este valor DRF identifica al cliente por la
     # cabecera X-Forwarded-For, que cualquiera puede inventar para saltarse el límite.
-    # Local: 0 (usa la IP real de la conexión). Railway: 1 (toma la IP que agrega su proxy).
+    # Local: 0 (usa la IP real de la conexión). Railway: 2 (su cabecera
+    # llega como "cliente, proxy interno"; con 1 todos los visitantes compartirían el límite).
     'NUM_PROXIES': config('NUM_PROXIES', default=0, cast=int),
 }
 

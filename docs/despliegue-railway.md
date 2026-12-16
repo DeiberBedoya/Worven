@@ -42,7 +42,7 @@ Archivos de despliegue:
    | `ALLOWED_HOSTS` | `worven-production.up.railway.app` |
    | `CSRF_TRUSTED_ORIGINS` | `https://worven-production.up.railway.app` |
    | `CORS_ALLOWED_ORIGINS` | vacío (mismo dominio) |
-   | `NUM_PROXIES` | `1` (el proxy de Railway; así el límite de envíos de contacto/newsletter usa la IP real del cliente) |
+   | `NUM_PROXIES` | `2` (Railway manda `X-Forwarded-For` como `cliente, proxy interno`; con `1` se contaría el proxy y todos los visitantes compartirían el límite de contacto/newsletter) |
    | `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`, `WOMPI_INTEGRITY_SECRET` | llaves **sandbox** del panel de Wompi |
    | `WOMPI_REDIRECT_URL` | `https://worven-production.up.railway.app/pago-resultado.html` |
 
@@ -60,7 +60,7 @@ Archivos de despliegue:
 - [ ] Registro e inicio de sesión funcionan.
 - [ ] `/admin/` carga con estilos y solo deja entrar a usuarios con `rol=admin`.
 - [ ] `/api/docs/` muestra Swagger.
-- [ ] El límite de contacto no se salta cambiando `X-Forwarded-For`: 11 envíos seguidos a `/api/contacto/` con valores distintos en esa cabecera → el 11.º responde `429`.
+- [ ] El límite de contacto no se salta cambiando `X-Forwarded-For`: 11 envíos seguidos a `/api/contacto/` con valores distintos en esa cabecera → el 11.º responde `429`. En la tabla `django_cache` la clave `throttle_formularios_publicos_<IP>` debe tener tu IP pública, no una de Railway.
 - [ ] Compra con [tarjeta de prueba de Wompi](https://docs.wompi.co/docs/colombia/datos-de-prueba-en-sandbox/)
       (`4242 4242 4242 4242` aprobada): el webhook llega (logs) y el pedido queda *Aprobado* y descuenta stock.
 
