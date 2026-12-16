@@ -61,6 +61,25 @@ class TestRegistro:
         })
         assert response.status_code == 400
 
+    @pytest.mark.parametrize('password', [
+        '12345678',             # común y numérica
+        'password123',          # común
+        '93817462509183',       # solo números
+        'anamaria.torres',      # parecida al correo
+        'Valentina2024',        # parecida al nombre
+        'Echeverri2024',        # parecida al apellido
+    ])
+    def test_contrasena_debil(self, api_client, password):
+        response = api_client.post('/api/auth/registro/', {
+            'nombre': 'Valentina',
+            'apellido': 'Echeverri',
+            'correo': 'anamaria.torres@test.com',
+            'password': password,
+        })
+        assert response.status_code == 400
+        assert 'password' in response.data
+        assert not Usuario.objects.filter(correo='anamaria.torres@test.com').exists()
+
 @pytest.mark.django_db
 class TestLogin:
     def test_login_exitoso(self, api_client, usuario_cliente):

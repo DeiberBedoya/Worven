@@ -876,3 +876,30 @@ HERO CAMISETAS */
         padding: 15px;
     }
 }
+
+/* ===================== CATÁLOGO DINÁMICO ===================== */
+[hidden]{ display: none !important; }
+
+.listaCategorias button{ padding: 10px 0 10px 12px; border-bottom: none; }
+.listaCategorias button[aria-pressed="true"]{ color: #46AB1C; font-weight: 700; }
+.iconoVer[aria-pressed="true"]{ border-color: #46AB1C; color: #46AB1C; }
+
+.estadoCatalogo{ padding: 30px 0; text-align: center; font-size: 15px; }
+.producto img.sinImagen{ object-fit: contain; padding: 25%; background: #F3F3F3; }
+
+/* Vista de lista */
+.gridProductos.lista{ grid-template-columns: 1fr; }
+.gridProductos.lista .producto{
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+}
+.gridProductos.lista .producto img{ grid-row: 1 / 3; height: 200px; }
+
+.btnMostrar:disabled{ opacity: .6; cursor: wait; }
+
+/* En pantallas pequeñas el filtro de categoría sigue disponible */
+@media (max-width: 900px){
+    .contenedorProductos{ display: block; grid-column: 1; }
+}
