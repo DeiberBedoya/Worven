@@ -275,6 +275,12 @@ HERO CAMISETAS */
     background: transparent;
 }
 
+.producto a{
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+}
+
 .producto img{
     width: 100%;
     height: 350px;

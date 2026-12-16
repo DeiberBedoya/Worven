@@ -50,7 +50,10 @@
         fuerte.textContent = pesos.format(Number(producto.precio));
         precio.append(fuerte);
 
-        articulo.append(imagen, nombre, precio);
+        const enlace = document.createElement('a');
+        enlace.href = `producto.html?id=${encodeURIComponent(producto.id)}`;
+        enlace.append(imagen, nombre, precio);
+        articulo.append(enlace);
         return articulo;
     }
 

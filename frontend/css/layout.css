@@ -607,3 +607,19 @@
 }
 
 [hidden]{ display: none !important; }
+
+/* ---------- Contador del carrito ---------- */
+.cartBtn{ position: relative; }
+.cartContador{
+    position: absolute;
+    top: -7px;
+    right: -8px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #151515;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+}

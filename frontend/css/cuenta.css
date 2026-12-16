@@ -310,3 +310,34 @@
 
 .pedidoEnvio { margin-top: 10px; color: var(--muted); }
 .pedidoRastreo { margin-top: 6px; font-weight: 700; }
+
+/* ---------- Producto y carrito ---------- */
+
+.productoCard { max-width: 900px; }
+.productoDetalle { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.productoDetalle img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--bg-soft); }
+.productoPrecio { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcion {
+    min-width: 46px;
+    padding: 9px 14px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    text-transform: capitalize;
+    cursor: pointer;
+}
+.opcion[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: #fff; }
+.opcion:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+
+.carritoControles { flex-direction: row !important; align-items: center; gap: 8px !important; margin-left: auto; }
+.carritoCantidad { min-width: 24px; text-align: center; font-weight: 700; }
+
+@media (max-width: 700px) {
+    .productoDetalle { grid-template-columns: 1fr; }
+    #carritoItems .resumenItem { flex-wrap: wrap; }
+    .carritoControles { order: 1; width: 100%; margin-left: 0; }
+}
