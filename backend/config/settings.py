@@ -11,8 +11,10 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
-from decouple import config
+from decouple import config, Csv
 from datetime import timedelta
+
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,7 +26,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='').split(',')
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+# En producción (HTTPS) Django exige el origen exacto para aceptar formularios del admin.
+# Ej.: https://worven-production.up.railway.app
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 # Application definition
 
 INSTALLED_APPS = [
@@ -52,6 +57,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # sirve estáticos (admin) y el frontend en producción
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -84,16 +90,31 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': config('DB_NAME'),
-        'USER': config('DB_USER'),
-        'PASSWORD': config('DB_PASSWORD'),
-        'HOST': config('DB_HOST'),
-        'PORT': config('DB_PORT'),
+# En Railway se usa DATABASE_URL (la crea el plugin de PostgreSQL); en local, las variables DB_*.
+DATABASE_URL = config('DATABASE_URL', default='')
+if DATABASE_URL:
+    DATABASES = {'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, conn_health_checks=True)}
+    # gunicorn corre en varios procesos. La caché por defecto vive en la memoria de cada uno, así
+    # que el límite de envíos de los formularios se multiplicaría; en la base de datos la comparten.
+    # La tabla la crea start.sh (createcachetable).
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+            'LOCATION': 'django_cache',
+            'OPTIONS': {'MAX_ENTRIES': 10000},
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': config('DB_NAME'),
+            'USER': config('DB_USER'),
+            'PASSWORD': config('DB_PASSWORD'),
+            'HOST': config('DB_HOST'),
+            'PORT': config('DB_PORT'),
+        }
+    }
 
 
 # Password validation
@@ -137,8 +158,24 @@ USE_TZ = True
 
 # Archivos multimedia (imágenes de productos vía ImageField) — solo desarrollo, ver urls.py
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # destino de collectstatic (no se sube al repo)
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# En Railway el disco se borra en cada despliegue: MEDIA_ROOT debe apuntar a un Volume.
+MEDIA_ROOT = Path(config('MEDIA_ROOT', default=str(BASE_DIR / 'media')))
+# Con DEBUG=False Django no sirve /media/; activarlo en Railway cuando MEDIA_ROOT sea un Volume.
+SERVE_MEDIA = config('SERVE_MEDIA', default=False, cast=bool)
+
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
+
+# El frontend (HTML/CSS/JS estático) se sirve desde el mismo dominio que la API:
+# así api.js usa '/api' sin CORS. WhiteNoise lo publica en la raíz del sitio (/, /login.html...).
+FRONTEND_DIR = BASE_DIR.parent / 'frontend'
+if FRONTEND_DIR.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIR
+    WHITENOISE_INDEX_FILE = True  # "/" sirve index.html
 
 
 # Email
@@ -152,10 +189,11 @@ MAILERS = {
 }
 
 # CORS: orígenes permitidos para que el frontend (Live Server) pueda llamar a la API
-CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:5500",
-    "http://localhost:5500",
-]
+CORS_ALLOWED_ORIGINS = config(
+    'CORS_ALLOWED_ORIGINS',
+    default='http://127.0.0.1:5500,http://localhost:5500',
+    cast=Csv(),
+)
 
 
 REST_FRAMEWORK = {
@@ -169,7 +207,8 @@ REST_FRAMEWORK = {
     },
     # Cuántos proxies hay delante de Django. Sin este valor DRF identifica al cliente por la
     # cabecera X-Forwarded-For, que cualquiera puede inventar para saltarse el límite.
-    # Local: 0 (usa la IP real de la conexión). Railway: 1 (toma la IP que agrega su proxy).
+    # Local: 0 (usa la IP real de la conexión). Railway: 2 (su cabecera
+    # llega como "cliente, proxy interno"; con 1 todos los visitantes compartirían el límite).
     'NUM_PROXIES': config('NUM_PROXIES', default=0, cast=int),
 }
 
@@ -187,6 +226,26 @@ JAZZMIN_SETTINGS = {
     'copyright': 'Worven',
     'search_model': ['usuarios.Usuario', 'productos.Producto'],
     'order_with_respect_to': ['productos', 'usuarios'],
+}
+
+
+# Seguridad en producción (DEBUG=False). Railway termina el HTTPS en su proxy y
+# avisa con X-Forwarded-Proto; sin esta cabecera Django creería que todo es HTTP.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS: empieza en 1 hora; subirlo (p. ej. 31536000) cuando el dominio sea definitivo.
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=3600, cast=int)
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Errores en los logs de Railway (con DEBUG=False Django no los muestra en pantalla)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'root': {'handlers': ['console'], 'level': config('LOG_LEVEL', default='INFO')},
 }
 
 # Wompi (pasarela de pagos). Valores en .env, nunca en el repositorio.

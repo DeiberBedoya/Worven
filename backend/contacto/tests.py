@@ -84,7 +84,7 @@ class TestContacto:
         assert r.status_code == 429
 
     def test_detras_de_un_proxy_usa_la_ip_que_agrega_el_proxy(self, api, settings):
-        # Con NUM_PROXIES=1 (Railway) cuenta la última IP de X-Forwarded-For, la que agrega
+        # Con NUM_PROXIES=1 cuenta la última IP de X-Forwarded-For, la que agrega
         # el proxy; lo que el cliente ponga antes no cambia su identidad.
         settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, 'NUM_PROXIES': 1}
         for i in range(10):
@@ -97,6 +97,21 @@ class TestContacto:
         # Otro cliente real (otra IP agregada por el proxy) tiene su propio límite
         r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
                      HTTP_X_FORWARDED_FOR='200.2.2.2')
+        assert r.status_code == 201
+
+    def test_en_railway_el_limite_es_por_cliente_y_no_por_proxy(self, api, settings):
+        # Railway manda "cliente, proxy interno", y el proxy cambia entre peticiones.
+        settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, 'NUM_PROXIES': 2}
+        for i in range(10):
+            r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                         HTTP_X_FORWARDED_FOR=f'200.1.1.1, 46.0.0.{i % 2}')
+            assert r.status_code == 201
+        r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                     HTTP_X_FORWARDED_FOR='200.1.1.1, 46.0.0.1')
+        assert r.status_code == 429
+        # Otro cliente que pasa por el mismo proxy no queda bloqueado
+        r = api.post(URL_CONTACTO, MENSAJE_VALIDO, format='json',
+                     HTTP_X_FORWARDED_FOR='200.2.2.2, 46.0.0.1')
         assert r.status_code == 201
 
 

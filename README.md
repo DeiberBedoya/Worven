@@ -15,7 +15,7 @@ Tienda online de ropa urbana enfocada en jóvenes adultos. El cliente navega el 
 - Documentación de la API con Swagger (`drf-spectacular`)
 - Panel de administración: Django Admin + `django-jazzmin`
 - Imágenes: `ImageField` local en desarrollo, con Cloudinary planeado para producción
-- Deploy: Railway
+- Deploy: Railway (ver [docs/despliegue-railway.md](docs/despliegue-railway.md))
 
 ## ✨ Funcionalidades
 

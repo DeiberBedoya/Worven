@@ -1,0 +1,2 @@
+# Scripts que corren en Linux (Railway): siempre con saltos de línea LF
+*.sh text eol=lf
