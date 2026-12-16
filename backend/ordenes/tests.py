@@ -203,6 +203,7 @@ def test_cancelar_orden_pagada_repone_el_stock(api, usuario, orden, var_m):
     # Simula lo que hara el webhook al aprobar: pago aprobado y stock descontado.
     orden.estado_pago = 'Aprobado'
     orden.save()
+    orden.items.update(unidades_descontadas=2)
     var_m.stock -= 2
     var_m.save()
     api.force_authenticate(user=usuario)
