@@ -25,7 +25,10 @@ class Orden(models.Model):
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
     estado_pago = models.CharField(max_length=20, choices=EstadoPago.choices, default=EstadoPago.PENDIENTE)
     metodo_pago = models.CharField(max_length=50, blank=True)
-    referencia_pago = models.CharField(max_length=100, blank=True)  # id de transaccion de Wompi
+    # Referencia que enviamos a Wompi en cada intento de pago (unica por intento).
+    referencia_pago = models.CharField(max_length=100, blank=True, db_index=True)
+    id_transaccion = models.CharField(max_length=100, blank=True)  # id de la transaccion en Wompi
+    fecha_pago = models.DateTimeField(null=True, blank=True)  # cuando Wompi confirmo el resultado
     codigo_rastreo = models.CharField(max_length=100, blank=True)
     total = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0'))])
     fecha = models.DateTimeField(auto_now_add=True)
@@ -47,6 +50,9 @@ class ItemOrden(models.Model):
     color = models.CharField(max_length=50)
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # Unidades que de verdad se restaron del stock al aprobarse el pago. Puede ser menor
+    # que `cantidad` si hubo sobreventa; al cancelar se repone solo esto.
+    unidades_descontadas = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
         ordering = ['id']
