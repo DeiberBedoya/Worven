@@ -32,6 +32,8 @@ def crear_orden(cliente, **extra):
     ItemOrden.objects.create(
         orden=orden, nombre_producto='Camiseta Básica', sku='CAM-M-NEG', talla='M', color='negro',
         precio_unitario=Decimal('59900'), cantidad=2,
+        # Si el pago está aprobado, el webhook ya descontó las 2 unidades.
+        unidades_descontadas=2 if extra.get('estado_pago') == 'Aprobado' else 0,
     )
     return orden
 
