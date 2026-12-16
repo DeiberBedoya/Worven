@@ -11,7 +11,7 @@ Tienda online de ropa urbana enfocada en jóvenes adultos. El cliente navega el 
 - Python 3.11+ · Django 6 · Django REST Framework
 - Autenticación JWT (access + refresh) con `djangorestframework-simplejwt`
 - PostgreSQL
-- Pasarela de pagos: Wompi (modo sandbox)
+- Pasarela de pagos: Wompi (modo sandbox), con un modo de demostración sin cobros (`PAGO_DEMO`)
 - Documentación de la API con Swagger (`drf-spectacular`)
 - Panel de administración: Django Admin + `django-jazzmin`
 - Imágenes: `ImageField` local en desarrollo, con Cloudinary planeado para producción

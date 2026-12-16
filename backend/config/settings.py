@@ -256,3 +256,5 @@ WOMPI_INTEGRITY_SECRET = config('WOMPI_INTEGRITY_SECRET', default='')
 WOMPI_API_URL = config('WOMPI_API_URL', default='https://sandbox.wompi.co/v1')
 WOMPI_CHECKOUT_URL = 'https://checkout.wompi.co/p/'
 WOMPI_REDIRECT_URL = config('WOMPI_REDIRECT_URL', default='http://127.0.0.1:5500/frontend/pago-resultado.html')
+# Pagos de demostración: simula la pantalla de Wompi, sin cobrar. Se ignora si hay llaves de Wompi.
+PAGO_DEMO = config('PAGO_DEMO', default=False, cast=bool)

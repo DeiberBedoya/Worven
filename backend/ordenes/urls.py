@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     ConfirmarPagoView,
+    ModoPagoView,
     OrdenCancelarView,
     OrdenDetalleView,
     OrdenEstadoView,
@@ -16,6 +17,7 @@ urlpatterns = [
     path('ordenes/<int:pk>/estado/', OrdenEstadoView.as_view(), name='orden-estado'),
     path('ordenes/<int:pk>/cancelar/', OrdenCancelarView.as_view(), name='orden-cancelar'),
     path('ordenes/<int:pk>/pagar/', OrdenPagarView.as_view(), name='orden-pagar'),
+    path('pagos/modo/', ModoPagoView.as_view(), name='pago-modo'),
     path('pagos/wompi/confirmar/', ConfirmarPagoView.as_view(), name='pago-confirmar'),
     path('webhooks/wompi/', WebhookWompiView.as_view(), name='webhook-wompi'),
 ]

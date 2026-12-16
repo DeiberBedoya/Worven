@@ -14,6 +14,8 @@ from urllib.parse import urlencode
 import requests
 from django.conf import settings
 
+from . import pago_demo
+
 MONEDA = 'COP'
 TIMEOUT_SEG = 10
 
@@ -45,6 +47,8 @@ def firma_integridad(referencia: str, monto_centavos: int, moneda: str = MONEDA)
 
 def url_checkout(referencia: str, monto_centavos: int, correo_cliente: str = '') -> str:
     """URL del Web Checkout de Wompi a la que el frontend redirige al cliente."""
+    if pago_demo.activo():
+        return pago_demo.url_checkout(referencia)
     _exigir('WOMPI_PUBLIC_KEY', 'WOMPI_INTEGRITY_SECRET')
     parametros = {
         'public-key': settings.WOMPI_PUBLIC_KEY,
@@ -103,6 +107,8 @@ def consultar_transaccion(id_transaccion: str):
 
     Devuelve el objeto `data` de Wompi, o None si la transacción no existe.
     """
+    if pago_demo.activo():
+        return pago_demo.consultar_transaccion(id_transaccion)
     _exigir('WOMPI_PRIVATE_KEY')
     try:
         resp = requests.get(
