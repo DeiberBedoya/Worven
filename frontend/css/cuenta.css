@@ -1,0 +1,184 @@
+/* Páginas de cuenta: login, registro, perfil (y luego checkout/pedidos). */
+
+.cuentaPagina {
+    min-height: 70vh;
+    padding: 60px 20px 80px;
+    background: var(--bg-soft);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.cuentaCard {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 40px 36px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .06);
+}
+
+.cuentaCardAncha { max-width: 640px; }
+
+.cuentaTitulo {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.cuentaSub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.cuentaEncabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.cuentaTabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid #e5e5e5;
+    margin-bottom: 24px;
+}
+
+.cuentaTabs a {
+    padding: 10px 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+}
+
+.cuentaTabs a[aria-current="page"],
+.cuentaTabs a:hover {
+    color: var(--text);
+    border-bottom-color: var(--green);
+}
+
+.cuentaForm {
+    display: flex;
+    flex-direction: column;
+}
+
+.cuentaForm label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 14px 0 6px;
+}
+
+.cuentaForm input,
+.cuentaForm select,
+.cuentaForm textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.cuentaForm input:focus,
+.cuentaForm select:focus,
+.cuentaForm textarea:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(93, 214, 44, .2);
+}
+
+.cuentaForm input[readonly] {
+    background: var(--bg-soft);
+    color: var(--muted);
+}
+
+.cuentaForm [aria-invalid="true"] { border-color: #d93025; }
+
+.cuentaFila {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+}
+
+.cuentaFila > div { display: flex; flex-direction: column; }
+
+.cuentaAyuda {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.campoError {
+    font-size: 12px;
+    color: #d93025;
+    margin-top: 6px;
+}
+
+.formMensaje {
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fdecea;
+    color: #b3261e;
+}
+
+.formMensaje[data-tipo="exito"] { background: #e8f7e1; color: #2c6e12; }
+.formMensaje[data-tipo="info"] { background: #eef3fb; color: #1f4b8f; }
+
+.cuentaBtn {
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--green);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background .2s ease, transform .1s ease;
+}
+
+.cuentaBtn:hover { background: var(--green-dark); }
+.cuentaBtn:active { transform: scale(.98); }
+.cuentaBtn:disabled { opacity: .6; cursor: wait; }
+
+.cuentaBtnSecundario {
+    padding: 10px 16px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cuentaBtnSecundario:hover { border-color: var(--text); }
+.cuentaBtnSecundario:disabled { opacity: .6; cursor: wait; }
+
+.cuentaAlterna {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.cuentaAlterna a { color: var(--green-dark); font-weight: 700; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 600px) {
+    .cuentaPagina { padding: 30px 12px 60px; }
+    .cuentaCard { padding: 28px 20px; }
+    .cuentaFila { grid-template-columns: 1fr; }
+    .cuentaEncabezado { flex-direction: column; align-items: flex-start; }
+}

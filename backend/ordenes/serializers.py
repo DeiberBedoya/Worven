@@ -38,3 +38,7 @@ class OrdenDetalleSerializer(serializers.ModelSerializer):
 class CambiarEstadoSerializer(serializers.Serializer):
     estado = serializers.CharField()
     codigo_rastreo = serializers.CharField(max_length=100, required=False, allow_blank=True)
+
+
+class ConfirmarPagoSerializer(serializers.Serializer):
+    id_transaccion = serializers.RegexField(r'^[A-Za-z0-9\-]{1,100}$')
