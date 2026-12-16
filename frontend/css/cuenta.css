@@ -163,3 +163,150 @@
     .cuentaFila { grid-template-columns: 1fr; }
     .cuentaEncabezado { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- Checkout, resultado del pago y pedidos ---------- */
+
+.cuentaSubtitulo {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 24px 0 12px;
+}
+
+.cuentaBtnPequeno {
+    display: inline-block;
+    margin-top: 0;
+    padding: 10px 18px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.cuentaBtnPeligro {
+    padding: 10px 16px;
+    border: 1px solid #f1c4c0;
+    border-radius: 8px;
+    background: #fff;
+    color: #b3261e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cuentaBtnPeligro:hover { background: #fdecea; }
+.cuentaBtnPeligro:disabled { opacity: .6; cursor: wait; }
+
+.estadoVacio {
+    text-align: center;
+    padding: 30px 0;
+    color: var(--muted);
+}
+
+.estadoVacio i { font-size: 36px; color: var(--green); margin-bottom: 12px; }
+.estadoVacio p { margin-bottom: 18px; }
+
+.resumenItems { border-top: 1px solid #eee; }
+
+.resumenItem {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+.resumenItem div { display: flex; flex-direction: column; gap: 2px; }
+.resumenDetalle { color: var(--muted); font-size: 12px; }
+.resumenPrecio { white-space: nowrap; font-weight: 600; }
+
+.resumenTotal {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 0 0;
+    font-size: 16px;
+}
+
+.resultadoPago { text-align: center; }
+
+.resultadoIcono {
+    font-size: 54px;
+    color: var(--muted);
+    margin-bottom: 16px;
+}
+
+.resultadoPago[data-tipo="exito"] .resultadoIcono { color: var(--green); }
+.resultadoPago[data-tipo="error"] .resultadoIcono { color: #d93025; }
+.resultadoPago[data-tipo="info"] .resultadoIcono { color: #1f4b8f; }
+
+.resultadoOrden { font-weight: 700; margin-bottom: 8px; }
+
+.resultadoAcciones {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.listaPedidos { display: flex; flex-direction: column; gap: 16px; }
+
+.pedido {
+    border: 1px solid #eee;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+.pedidoCabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.pedidoTitulo { font-size: 16px; font-weight: 700; }
+.pedidoFecha { font-size: 12px; color: var(--muted); }
+.pedidoTotal { font-size: 16px; white-space: nowrap; }
+
+.pedidoEstados {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.pedidoEtiqueta { color: var(--muted); }
+
+.insignia {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #eee;
+    color: var(--text);
+}
+
+.insigniaPagoAprobado, .insigniaEnvioEntregado { background: #e8f7e1; color: #2c6e12; }
+.insigniaPagoRechazado, .insigniaEnvioCancelado { background: #fdecea; color: #b3261e; }
+.insigniaPagoPendiente, .insigniaEnvioPendiente { background: #fff6e0; color: #8a5a00; }
+.insigniaEnvioEnviado { background: #eef3fb; color: #1f4b8f; }
+
+.pedidoAcciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pedidoDetalle {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed #e0e0e0;
+    font-size: 13px;
+}
+
+.pedidoItems li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+}
+
+.pedidoEnvio { margin-top: 10px; color: var(--muted); }
+.pedidoRastreo { margin-top: 6px; font-weight: 700; }
