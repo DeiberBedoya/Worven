@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/layout.css">
     <script src="js/api.js" defer></script>
     <script src="js/sesion.js" defer></script>
+    <script src="js/catalogo.js" defer></script>
 </head>
 <body>
     <header class="siteHeader">
@@ -45,7 +46,7 @@
     </header>
     
     <section class="heroCamisetas">
-            <img class="imgBannerCamisetas" src="./img/1er-slide-camisetas.jpg" alt="Banner colección de camisetas Worven 2026">
+            <img class="imgBannerCamisetas" src="./img/ambiente-unsplash-xPJYL0l5Ii8.webp" alt="Banner colección de camisetas Worven 2026">
         </section>
 
     <main>
@@ -61,16 +62,16 @@
 
         <section class="contenedorProductos">
             <aside class="filtros">
-                <p>50 Productos</p>
+                <p class="total" aria-live="polite"></p>
                 <ul>
                     <li>
-                        <button type="button">Categoría +</button>
-                    </li>
-                    <li>
-                        <button type="button">Talla +</button>
-                    </li>
-                    <li>
-                        <button type="button">Color +</button>
+                        <button type="button" class="botonCategoria" aria-expanded="false">Categoría +</button>
+                        <ul class="listaCategorias" hidden>
+                            <li><button type="button" data-categoria="" aria-pressed="true">Todas</button></li>
+                            <li><button type="button" data-categoria="hombre" aria-pressed="false">Hombre</button></li>
+                            <li><button type="button" data-categoria="mujer" aria-pressed="false">Mujer</button></li>
+                            <li><button type="button" data-categoria="niños" aria-pressed="false">Niños</button></li>
+                        </ul>
                     </li>
                 </ul>
             </aside>
@@ -79,88 +80,29 @@
             <div class="barraOrden">
                 <div class="ver">
                     <span>Ver</span>
-                    <button class="iconoVer">
+                    <button type="button" class="iconoVer" data-vista="cuadricula" aria-label="Ver en cuadrícula" aria-pressed="true">
                         <i class="fa-solid fa-grip"></i>
                     </button>
-                    <button class="iconoVer">
-                        <i class="fa-solid fa-pause"></i>
+                    <button type="button" class="iconoVer" data-vista="lista" aria-label="Ver en lista" aria-pressed="false">
+                        <i class="fa-solid fa-list"></i>
                     </button>
                 </div>
                 <div class="ordenar">
-                    <label>Ordenar por</label>
-                    <select>
-                        <option>Fecha de lanzamiento</option>
-                        <option>Precio: menor a mayor</option>
-                        <option>Precio: mayor a menor</option>
+                    <label for="orden">Ordenar por</label>
+                    <select id="orden">
+                        <option value="-fecha_creacion">Fecha de lanzamiento</option>
+                        <option value="precio">Precio: menor a mayor</option>
+                        <option value="-precio">Precio: mayor a menor</option>
                     </select>
                 </div>
             </div>
-            <div class="gridProductos">
-                <article class="producto">
-                    <img src="img/camiseta2.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde</h3>
-                    <p><strong>$140.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta9.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Oversize</h3>
-                    <p><strong>$125.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta7.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Manga Corta para Hombre</h3>
-                    <p><strong>$130.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Oversize para Mujer</h3>
-                    <p><strong>$140.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta10.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde para Mujer</h3>
-                    <p><strong>$135.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta4.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde Oversize para Mujer</h3>
-                    <p><strong>$149.900</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta3.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde Para Niño</h3>
-                    <p><strong>$100.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta5.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Oversize Para Niño</h3>
-                    <p><strong>$109.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camisetaDeNegro.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde Claro Para Niño</h3>
-                    <p><strong>$110.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/camiseta8.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde Para Niña</h3>
-                    <p><strong>$110.000</strong></p> 
-                </article>
-                <article>
-                    <img src="img/camiseta6.jpeg" alt="Camiseta" width="180">
-                    <h3>Camiseta Verde Claro Para Niña</h3>
-                    <p><strong>$115.000</strong></p>
-                </article>
-                <article class="producto">
-                    <img src="img/categoria-ninas.jpeg" alt="Camiseta" width="180">
-                    <h3>Blusa Manga Larga Para Niña</h3>
-                    <p><strong>$115.000</strong></p>
-                </article>
-            </div>
+            <p class="estadoCatalogo" role="status" hidden></p>
+            <div class="gridProductos"></div>
+            <noscript><p>Activa JavaScript para ver el catálogo.</p></noscript>
         </section>
 
-        <section class="paginacion">
-            <p class="contador">Mostrando 12 de 50</p>
+        <section class="paginacion" hidden>
+            <p class="contador"></p>
             <div class="barra">
                 <div class="progreso"></div>
             </div>
