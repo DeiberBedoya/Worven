@@ -54,6 +54,7 @@
             try {
                 const orden = await api.post('/pagos/wompi/confirmar/', { id_transaccion: idTransaccion });
                 pintar(orden.estado_pago, orden);
+                if (orden.estado_pago === 'Aprobado') sesion.actualizarCarrito(); // el backend vació el carrito
                 if (orden.estado_pago !== 'Pendiente') return;
             } catch (err) {
                 if (err.status === 401) return;

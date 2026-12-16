@@ -253,13 +253,15 @@
      * @param {boolean}[opciones.auth=true] Enviar el JWT. Usar `false` en endpoints públicos
      *                                      (catálogo, contacto, newsletter) para que un token
      *                                      vencido nunca saque al usuario al login.
+     * @param {boolean}[opciones.redirigir=true] Ir al login si la sesión ya no sirve.
      * @param {object} [opciones.headers]  Headers extra.
      * @param {AbortSignal} [opciones.signal]
      * @returns {Promise<*>} El JSON de la respuesta (o null si viene vacía).
      * @throws {ApiError}
      */
     async function request(ruta, opciones = {}) {
-        const { method = 'GET', body, auth = true, headers = {}, signal } = opciones;
+        const { method = 'GET', body, auth = true, redirigir = true, headers = {}, signal } = opciones;
+        const cerrarSesion = redirigir ? forzarLogout : () => tokens.borrar();
 
         // Renovación preventiva: si el access está por vencer, se renueva antes.
         if (auth && tokens.refresh && tokenVencido(tokens.access, CONFIG.margenRenovacionSeg)) {
@@ -287,12 +289,12 @@
             if (resp.status === 401 && auth) {
                 const renovado = await renovarAccess();
                 if (!renovado) {
-                    forzarLogout();
+                    cerrarSesion();
                     throw new ApiError(401, await leerCuerpo(resp), 'Tu sesión expiró. Inicia sesión de nuevo.');
                 }
                 resp = await enviar();
                 if (resp.status === 401) {
-                    forzarLogout();
+                    cerrarSesion();
                     throw new ApiError(401, await leerCuerpo(resp), 'Tu sesión expiró. Inicia sesión de nuevo.');
                 }
             }

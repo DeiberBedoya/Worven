@@ -43,6 +43,7 @@ await api.delete('/carritos/items/7/');
 | `method` | `'GET'` | |
 | `body` | — | Objeto → se envía como JSON. `FormData` → se envía tal cual (subida de imágenes). |
 | `auth` | `true` | Enviar `Authorization: Bearer <access>`. Usar `false` en endpoints públicos. |
+| `redirigir` | `true` | Si la sesión ya no sirve, ir al login. Con `false` solo se borran los tokens (contador del carrito en páginas públicas). |
 | `headers` | `{}` | Headers extra. |
 | `signal` | — | `AbortSignal` para cancelar la petición. |
 
