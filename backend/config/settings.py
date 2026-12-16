@@ -94,6 +94,16 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = config('DATABASE_URL', default='')
 if DATABASE_URL:
     DATABASES = {'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, conn_health_checks=True)}
+    # gunicorn corre en varios procesos. La caché por defecto vive en la memoria de cada uno, así
+    # que el límite de envíos de los formularios se multiplicaría; en la base de datos la comparten.
+    # La tabla la crea start.sh (createcachetable).
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+            'LOCATION': 'django_cache',
+            'OPTIONS': {'MAX_ENTRIES': 10000},
+        }
+    }
 else:
     DATABASES = {
         'default': {

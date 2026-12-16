@@ -22,7 +22,7 @@ Archivos de despliegue:
 - `railway.json`: builder Railpack y comando de arranque.
 - `requirements.txt` (raíz): vacío a propósito, solo para que Railpack detecte Python; las dependencias de `backend/requirements.txt` se instalan en el `buildCommand`.
 - `.python-version`: versión de Python (3.13).
-- `backend/start.sh`: `migrate` → `collectstatic` → `gunicorn`.
+- `backend/start.sh`: `migrate` → `createcachetable` → `collectstatic` → `gunicorn`. La caché va en la base de datos para que todos los procesos de gunicorn compartan el límite de envíos.
 
 ## Paso a paso
 
