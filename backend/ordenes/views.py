@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import EsAdmin
-from . import wompi
+from . import pago_demo, wompi
 from .models import Orden
 from .serializers import (
     CambiarEstadoSerializer,
@@ -114,6 +114,17 @@ class OrdenPagarView(APIView):
         except wompi.WompiNoConfigurado as exc:
             logger.error('Wompi sin configurar: %s', exc)
             return _pagos_no_disponibles()
+
+
+class ModoPagoView(APIView):
+    """Le dice al frontend si los pagos son de demostración, para avisarlo antes de pagar."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=inline_serializer('ModoPagoRespuesta', {'demo': serializers.BooleanField()}))
+    def get(self, request):
+        return Response({'demo': pago_demo.activo()})
 
 
 class ConfirmarPagoView(APIView):

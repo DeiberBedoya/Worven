@@ -45,6 +45,7 @@ Archivos de despliegue:
    | `NUM_PROXIES` | `2` (Railway manda `X-Forwarded-For` como `cliente, proxy interno`; con `1` se contaría el proxy y todos los visitantes compartirían el límite de contacto/newsletter) |
    | `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`, `WOMPI_INTEGRITY_SECRET` | llaves **sandbox** del panel de Wompi |
    | `WOMPI_REDIRECT_URL` | `https://worven-production.up.railway.app/pago-resultado.html` |
+   | `PAGO_DEMO` | `True` solo para mostrar la compra sin llaves de Wompi: no se cobra nada y cualquier usuario registrado puede aprobar sus propios pedidos. Necesita `WOMPI_REDIRECT_URL` y se ignora si hay alguna llave de Wompi |
 
 5. **Imágenes de productos** (opcional pero recomendado): el disco del contenedor se borra en cada
    despliegue. Crear un *Volume* montado en `/data` y agregar `MEDIA_ROOT=/data/media` y `SERVE_MEDIA=True`.

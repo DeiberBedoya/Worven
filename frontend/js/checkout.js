@@ -32,7 +32,18 @@
         return true;
     }
 
+    async function avisarSiEsDemo() {
+        try {
+            const { demo } = await api.get('/pagos/modo/', { auth: false });
+            if (demo) {
+                document.getElementById('avisoPago').textContent =
+                    'Pago de demostración: no se cobra dinero ni se piden datos de tarjeta.';
+            }
+        } catch { /* si falla se queda el texto normal; la página de pago vuelve a avisar */ }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
+        avisarSiEsDemo();
         const form = document.getElementById('formCheckout');
         const vacio = document.getElementById('carritoVacio');
         const contenido = document.getElementById('checkoutContenido');
