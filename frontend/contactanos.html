@@ -102,7 +102,7 @@
                 <aside class="contactForm" id="form" aria-label="Formulario de contacto" >
                     <div class="formCard">
                         <h2 class="formTitle">ENVÍANOS TU MENSAJE</h2>
-                        <form id="formContacto" class="form" novalidate>
+                        <form id="formContacto" class="form" novalidate method="post">
                             <p class="formMensaje" role="alert" hidden></p>
 
                             <label class="formulario" for="name">Nombre completo</label>
@@ -175,7 +175,7 @@
                     Suscríbete a nuestra newsletter y recibe acceso anticipado a lanzamientos,
                     descuentos exclusivos y contenido especial de Worven.
                 </p>
-                <form class="newsletterForm" novalidate>
+                <form class="newsletterForm" novalidate method="post">
                     <div class="newsletterCampos">
                         <input type="email" name="correo" placeholder="Tu correo electrónico" autocomplete="email" aria-label="Correo electrónico para el newsletter" required>
                         <button type="submit">Quiero suscribirme</button>
