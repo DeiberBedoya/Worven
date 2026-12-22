@@ -1,0 +1,126 @@
+# Revisa cada PR y cada cambio en develop/main. No publica nada: Railway despliega solo
+# desde develop (ver docs/despliegue-railway.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Django + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: worven_ci
+          POSTGRES_USER: worven
+          POSTGRES_PASSWORD: worven
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U worven"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    # Valores solo para el CI: la base es temporal y se borra al terminar.
+    env:
+      SECRET_KEY: clave-solo-para-ci-no-sirve-en-produccion
+      DEBUG: 'False'
+      SECURE_SSL_REDIRECT: 'False'
+      DB_NAME: worven_ci
+      DB_USER: worven
+      DB_PASSWORD: worven
+      DB_HOST: localhost
+      DB_PORT: '5432'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Revisión de Django
+        run: python manage.py check
+
+      # Informativa: hoy falla por mail.E001 (el correo usa el backend de consola, aunque la
+      # tienda no envía correos). Se muestra en el resumen sin bloquear el PR.
+      - name: Revisión de seguridad para producción (informativa)
+        continue-on-error: true
+        run: python manage.py check --deploy
+
+      - name: Migraciones al día con los modelos
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Archivos estáticos
+        run: python manage.py collectstatic --noinput
+
+      - name: Tests
+        run: python -m pytest -q
+
+  frontend:
+    name: Frontend (JavaScript y enlaces)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Sintaxis del JavaScript
+        run: for f in js/*.js; do node --check "$f"; done
+
+      - name: Enlaces e imágenes que apuntan a archivos que no existen
+        shell: python
+        run: |
+          import glob, os, re, sys
+          from html.parser import HTMLParser
+
+          EXTERNO = re.compile(r'^(https?:|mailto:|tel:|#|data:|javascript:)')
+          rotos = []
+
+          class Revisor(HTMLParser):
+              def __init__(self, pagina):
+                  super().__init__()
+                  self.pagina = pagina
+
+              def handle_starttag(self, tag, attrs):
+                  for nombre, valor in attrs:
+                      if nombre in ('href', 'src') and valor and not EXTERNO.match(valor):
+                          ruta = valor.split('#')[0].split('?')[0]
+                          if ruta and not os.path.exists(os.path.normpath(ruta)):
+                              rotos.append(f'{self.pagina}: {valor}')
+
+          for pagina in sorted(glob.glob('*.html')):
+              with open(pagina, encoding='utf-8') as f:
+                  Revisor(pagina).feed(f.read())
+
+          print('\n'.join(rotos) or 'Sin enlaces rotos.')
+          sys.exit(1 if rotos else 0)
