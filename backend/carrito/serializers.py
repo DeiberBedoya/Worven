@@ -14,10 +14,12 @@ class ItemCarritoSerializer(serializers.ModelSerializer):
         source='variante.producto.precio', max_digits=10, decimal_places=2, read_only=True,
     )
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    stock = serializers.IntegerField(source='variante.stock', read_only=True)
 
     class Meta:
         model = ItemCarrito
-        fields = ['id_item_carrito', 'id_variante', 'nombre', 'talla', 'color', 'precio', 'cantidad', 'subtotal']
+        fields = ['id_item_carrito', 'id_variante', 'nombre', 'talla', 'color', 'precio', 'cantidad', 'subtotal',
+                  'stock']
 
 
 class ItemCarritoResumenSerializer(serializers.ModelSerializer):

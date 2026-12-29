@@ -623,3 +623,10 @@
     font-weight: 700;
     line-height: 16px;
 }
+
+/* Tarjetas de muestra que llevan al catalogo */
+.enlaceTarjeta {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
