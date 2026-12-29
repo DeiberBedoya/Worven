@@ -89,7 +89,8 @@ def cancelar_orden(orden: Orden) -> Orden:
                 item.unidades_descontadas = 0
                 item.save(update_fields=['unidades_descontadas'])
         orden.estado = Orden.Estado.CANCELADO
-        orden.save(update_fields=['estado'])
+        orden.fecha_cancelacion = timezone.now()
+        orden.save(update_fields=['estado', 'fecha_cancelacion'])
     return orden
 
 
@@ -116,9 +117,12 @@ def cambiar_estado_envio(orden: Orden, nuevo_estado: str, codigo_rastreo: str = 
             if not codigo_rastreo:
                 raise ValidationError({'codigo_rastreo': 'Ingresa el código de rastreo para marcar como Enviado.'})
             orden.codigo_rastreo = codigo_rastreo
+            orden.fecha_envio = timezone.now()
+        else:
+            orden.fecha_entrega = timezone.now()
 
         orden.estado = nuevo_estado
-        orden.save(update_fields=['estado', 'codigo_rastreo'])
+        orden.save(update_fields=['estado', 'codigo_rastreo', 'fecha_envio', 'fecha_entrega'])
     return orden
 
 

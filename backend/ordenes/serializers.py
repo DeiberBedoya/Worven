@@ -32,7 +32,8 @@ class OrdenDetalleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Orden
         fields = ['id_orden', 'direccion_envio', 'ciudad_envio', 'telefono_envio', 'estado',
-                  'estado_pago', 'codigo_rastreo', 'total', 'fecha', 'items']
+                  'estado_pago', 'codigo_rastreo', 'total', 'fecha', 'fecha_envio', 'fecha_entrega',
+                  'fecha_cancelacion', 'items']
 
 
 class CambiarEstadoSerializer(serializers.Serializer):

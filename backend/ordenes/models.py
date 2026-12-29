@@ -30,6 +30,10 @@ class Orden(models.Model):
     id_transaccion = models.CharField(max_length=100, blank=True)  # id de la transaccion en Wompi
     fecha_pago = models.DateTimeField(null=True, blank=True)  # cuando Wompi confirmo el resultado
     codigo_rastreo = models.CharField(max_length=100, blank=True)
+    # Cuando ocurrio cada paso del envio. Los fija services.py; vacio = no ha pasado.
+    fecha_envio = models.DateTimeField('enviado el', null=True, blank=True, editable=False)
+    fecha_entrega = models.DateTimeField('entregado el', null=True, blank=True, editable=False)
+    fecha_cancelacion = models.DateTimeField('cancelado el', null=True, blank=True, editable=False)
     total = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal('0'))])
     fecha = models.DateTimeField(auto_now_add=True)
 
