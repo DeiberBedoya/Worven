@@ -316,3 +316,57 @@ def test_items_de_la_orden_no_dependen_de_borrar_productos(api, usuario, product
     detalle = api.get(f'{URL}{orden.id}/').data
     assert detalle['items'][0]['nombre_producto'] == 'Camiseta Básica'
     assert ItemOrden.objects.count() == 1
+
+
+# ---------- Fecha y hora de cada cambio de estado ----------
+
+def fechas(api, orden):
+    d = api.get(f'{URL}{orden.pk}/').data
+    return d['fecha_envio'], d['fecha_entrega'], d['fecha_cancelacion']
+
+
+def test_orden_nueva_no_tiene_fechas_de_estado(api, usuario, orden):
+    assert fechas(api, orden) == (None, None, None)
+
+
+def test_enviar_y_entregar_guardan_fecha_y_hora(api, admin, orden):
+    pagar(orden)
+    api.force_authenticate(user=admin)
+    url = f'{URL}{orden.pk}/estado/'
+    api.patch(url, {'estado': 'Enviado', 'codigo_rastreo': 'WRV123'}, format='json')
+    orden.refresh_from_db()
+    enviada = orden.fecha_envio
+    assert enviada is not None and orden.fecha_entrega is None
+
+    api.patch(url, {'estado': 'Entregado'}, format='json')
+    orden.refresh_from_db()
+    assert orden.fecha_envio == enviada  # entregar no pisa la fecha de envío
+    assert orden.fecha_entrega >= enviada
+    envio, entrega, cancelacion = fechas(api, orden)
+    assert envio and entrega and cancelacion is None
+
+
+def test_cancelar_guarda_fecha_y_hora(api, usuario, orden):
+    api.patch(f'{URL}{orden.pk}/cancelar/', format='json')
+    envio, entrega, cancelacion = fechas(api, orden)
+    assert cancelacion and envio is None and entrega is None
+
+
+def test_un_cambio_rechazado_no_guarda_fecha(api, admin, orden):
+    api.force_authenticate(user=admin)
+    r = api.patch(f'{URL}{orden.pk}/estado/', {'estado': 'Enviado', 'codigo_rastreo': 'WRV123'}, format='json')
+    assert r.status_code == 400  # sin pago aprobado
+    orden.refresh_from_db()
+    assert orden.fecha_envio is None
+
+
+@pytest.mark.parametrize('accion,campo', [
+    ('marcar_enviadas', 'fecha_envio'), ('cancelar_ordenes', 'fecha_cancelacion'),
+])
+def test_las_acciones_del_admin_tambien_guardan_la_fecha(client, admin, orden, accion, campo):
+    pagar(orden)
+    Orden.objects.filter(pk=orden.pk).update(codigo_rastreo='WRV123')
+    client.force_login(admin)
+    client.post('/admin/ordenes/orden/', {'action': accion, '_selected_action': [orden.pk]})
+    orden.refresh_from_db()
+    assert getattr(orden, campo) is not None

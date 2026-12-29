@@ -43,6 +43,7 @@ class OrdenAdmin(admin.ModelAdmin):
     readonly_fields = (
         'usuario', 'direccion_envio', 'ciudad_envio', 'telefono_envio', 'estado',
         'estado_pago', 'metodo_pago', 'referencia_pago', 'total', 'fecha',
+        'fecha_envio', 'fecha_entrega', 'fecha_cancelacion',
     )
     fields = readonly_fields + ('codigo_rastreo',)
 

@@ -38,6 +38,10 @@
             if (detalle.codigo_rastreo) {
                 contenedor.append(el('p', 'pedidoRastreo', `Código de rastreo: ${detalle.codigo_rastreo}`));
             }
+            // Solo se muestran los pasos que ya ocurrieron.
+            [['Enviado', detalle.fecha_envio], ['Entregado', detalle.fecha_entrega], ['Cancelado', detalle.fecha_cancelacion]]
+                .filter(([, cuando]) => cuando)
+                .forEach(([paso, cuando]) => contenedor.append(el('p', 'pedidoEnvio', `${paso} el ${fecha(cuando)}`)));
             contenedor.hidden = false;
             boton.textContent = 'Ocultar detalle';
         } catch (err) {
