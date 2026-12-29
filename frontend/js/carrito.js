@@ -34,9 +34,11 @@
             );
 
             const nombre = `${item.nombre}, talla ${item.talla}, ${item.color}`;
+            // Si el stock bajó de lo que hay en el carrito, restar salta directo a lo disponible.
+            const menor = Math.min(item.cantidad - 1, item.stock);
             const menos = boton('−', 'cuentaBtnSecundario', `Quitar una unidad de ${nombre}`,
-                () => cambiar(() => api.patch(`/carritos/items/${item.id_item_carrito}/`, { cantidad: item.cantidad - 1 })));
-            menos.disabled = item.cantidad <= 1;
+                () => cambiar(() => api.patch(`/carritos/items/${item.id_item_carrito}/`, { cantidad: menor })));
+            menos.disabled = menor < 1;
             const mas = boton('+', 'cuentaBtnSecundario', `Agregar una unidad de ${nombre}`,
                 () => cambiar(() => api.patch(`/carritos/items/${item.id_item_carrito}/`, { cantidad: item.cantidad + 1 })));
             const quitar = boton('Eliminar', 'cuentaBtnPeligro', `Eliminar ${nombre}`,

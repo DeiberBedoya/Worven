@@ -260,3 +260,12 @@ def test_usuario_anterior_al_modulo_obtiene_carrito_al_consultarlo(cliente_api, 
     cliente_api.force_authenticate(user=usuario)
     assert cliente_api.get(URL_CARRITO).status_code == 200
     assert Carrito.objects.filter(usuario=usuario).count() == 1
+
+
+def test_el_carrito_informa_el_stock_y_permite_bajar_a_lo_disponible(cliente_auth, usuario, variante):
+    item = ItemCarrito.objects.create(carrito=usuario.carrito, variante=variante, cantidad=4)
+    VarianteProducto.objects.filter(pk=variante.pk).update(stock=2)
+
+    assert cliente_auth.get(URL_CARRITO).data['items'][0]['stock'] == 2
+    url = f'/api/carritos/items/{item.pk}/'
+    assert cliente_auth.patch(url, {'cantidad': 2}, format='json').status_code == 200
